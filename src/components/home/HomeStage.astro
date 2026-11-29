@@ -31,7 +31,7 @@ import pBodogai from '../../assets/staff/bodogai-anca.jpg';
 import pGelnic from '../../assets/staff/gelnic-corina-maria.jpg';
 const staff = [
   { n: 'Dr. Teușdea Alina', r: 'Medic primar Medicină de familie · Competență în ecografie generală', img: pTeusdea, c: '#5E93D6', pos: '50% 30%', zoom: 1 },
-  { n: 'Dr. Baiduca Alexandru', r: 'Medic specialist Medicină fizică și de reabilitare', img: pBaiduca, c: '#F5A02A', pos: '50% 30%', zoom: 1 },
+  { n: 'Dr. Baiduca Alexandru', r: 'Medic specialist Medicină fizică și de reabilitare', img: pBaiduca, c: '#F5A02A', pos: '50% 8%', zoom: 1 },
   { n: 'Bodogai Anca', r: 'Fiziokinetoterapeut · Kinetoterapie la clinică și la domiciliu', img: pBodogai, c: '#FF8F70', pos: '50% 30%', zoom: 1 },
   { n: 'Gelnic Corina Maria', r: 'Asistent medical generalist · Balneofiziokinetoterapeut', img: pGelnic, c: '#E58FB8', pos: '50% 30%', zoom: 1 },
 ];
@@ -450,27 +450,34 @@ const quotes = [
     .rec-hint { display: block; margin: 0.7rem 0 0; text-align: center; font-size: 0.82rem; color: rgb(255 255 255 / 0.6); }
     .rec-wash, .rec-skip { display: none; }
 
-    /* Program și locație: the hours card, then a short map */
-    .visit { grid-template-columns: 1fr; gap: 0.8rem; margin-top: 1.2rem; }
-    .hours { padding: 1.1rem 1rem; gap: 0.7rem; font-size: 1rem; }
-    .h-title { font-size: 1.35rem; }
-    .pulse { width: 10rem; height: 1.3rem; }
-    /* the two hours as full-width rows: icon, days, time on the right */
-    .h-rows { flex-direction: column; gap: 0.45rem; }
-    .h-rows p { flex-direction: row; gap: 0.7rem; padding: 0.55rem 0.9rem 0.55rem 0.55rem; text-align: left; border-radius: 1rem; }
-    .h-ic { width: 2.2rem; height: 2.2rem; margin: 0; flex: none; }
-    .h-rows strong { flex: 1; font-size: 0.98rem; line-height: 1.25; }
-    .h-rows .h-time { white-space: nowrap; }
-    .h-time { font-size: 1.15rem; }
-    .hours .note { font-size: 0.95rem; }
-    /* address and phone left-aligned under each other; the street on one line, the city under it */
-    .h-contact { justify-items: stretch; padding-top: 0.7rem; gap: 0.5rem; }
-    .h-contact a { align-items: flex-start; gap: 0.7rem; text-align: left; font-size: 1rem; line-height: 1.35; padding-left: 0.55rem; }
-    .h-contact :global(.icon) { flex: none; width: 2.2rem; margin-top: 0.05rem; }
+    /* Program și locație (Cata 29 Nov): the card split in two columns (hours | address and phone),
+       the map under it at the same height */
+    .visit { grid-template-columns: 1fr; grid-auto-rows: 1fr; gap: 0.8rem; margin-top: 1.2rem; }
+    .hours { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; column-gap: 0.9rem; row-gap: 0.55rem;
+      align-items: start; padding: 0.95rem 0.9rem; font-size: 1rem; text-align: center; }
+    .h-title, .h-rows, .hours .note { grid-column: 1; }
+    .h-title { justify-content: center; font-size: 1.2rem; gap: 0.45rem; }
+    .h-title :global(.icon) { width: 1.3rem; height: 1.3rem; }
+    .pulse { display: none; }
+    /* each hours row: icon on the left, the days over the time */
+    .h-rows { flex-direction: column; gap: 0.4rem; }
+    .h-rows p { display: grid; grid-template-columns: auto auto; justify-content: center; column-gap: 0.5rem; row-gap: 0.1rem; align-items: center; padding: 0.45rem 0.55rem; border-radius: 0.9rem; text-align: center; }
+    .h-ic { grid-row: span 2; width: 1.9rem; height: 1.9rem; margin: 0; }
+    .h-ic :global(.icon) { width: 1.1rem; height: 1.1rem; }
+    .h-rows strong { font-size: 0.8rem; line-height: 1.2; font-weight: 600; }
+    .h-time { font-size: 0.98rem; white-space: nowrap; }
+    .hours .note { justify-content: center; align-items: flex-start; text-align: center; gap: 0.35rem; font-size: 0.78rem; line-height: 1.3; align-self: end; }
+    .hours .note :global(.icon) { flex: none; width: 0.95rem; height: 0.95rem; margin-top: 0.08rem; }
+    /* right half: address and phone, split off by a vertical line */
+    .h-contact { grid-column: 2; grid-row: 1 / -1; align-self: stretch; align-content: center; justify-items: center; gap: 1.4rem;
+      padding: 0 0 0 0.9rem; border-top: 0; border-left: 1px solid rgb(22 36 61 / 0.12); }
+    .h-contact a { flex-direction: column; align-items: center; gap: 0.45rem; text-align: center; font-size: 1.12rem; line-height: 1.35; }
+    .h-contact :global(.icon) { flex: none; width: 2rem; height: 2rem; }
+    .h-contact a[href^="tel"] span { font-size: 1.22rem; font-weight: 600; white-space: nowrap; }
     .addr { display: grid; }
     .city { font-weight: 400; color: var(--ctx-muted); }
     .city::before { content: none; }
-    .map { min-height: 0; height: 9.5rem; padding: 0.35rem; }
+    .map { min-height: 0; height: auto; padding: 0.35rem; }
     .map iframe { min-height: 0; height: 100%; }
   }
   /* short phones: smaller section titles, the program card without its heartbeat line */
@@ -478,8 +485,6 @@ const quotes = [
     .scene > :global(.section:not(.hero)) { padding-top: calc(4.9rem + env(safe-area-inset-top, 0px)); padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
     .scene :global(.head .title.t-h1), .scene :global(.head .title.t-h2) { font-size: 1.5rem; }
     .scene :global(.head .eyebrow) { margin-bottom: 0.2rem; }
-    .pulse { display: none; }
-    .hours { gap: 0.5rem; padding: 0.9rem; }
-    .map { height: 8rem; }
+    .hours { padding: 0.85rem 0.8rem; }
   }
 </style>
