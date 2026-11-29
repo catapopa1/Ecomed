@@ -1,0 +1,24 @@
+---
+/**
+ * /terapii-beauty/ (SEO.md §3–5): one of the three main service pages, all built from ServicePage.astro.
+ * MedicalWebPage + Service + FAQPage. No breadcrumb (Cata, 29 Nov 2026).
+ */
+import Base from '../../layouts/Base.astro';
+import ServicePage from '../../components/servicii/ServicePage.astro';
+import { webPage, SITE_URL } from '../../data/schema';
+import { pageById } from '../../data/servicePages';
+
+const p = pageById('terapii-beauty');
+const page = { ...webPage(p.href, p.seoTitle, p.seoDescription), '@type': 'MedicalWebPage' };
+const service = {
+  '@type': 'Service', name: p.h1[0], url: new URL(p.href, SITE_URL).href,
+  provider: { '@id': `${SITE_URL}#clinic` }, areaServed: { '@type': 'City', name: 'Oradea' },
+};
+const faq = {
+  '@type': 'FAQPage',
+  mainEntity: p.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+};
+---
+<Base intro title={p.seoTitle} description={p.seoDescription} schema={[page, service, faq]}>
+  <ServicePage page={p} />
+</Base>

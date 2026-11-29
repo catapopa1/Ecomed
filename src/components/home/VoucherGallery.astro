@@ -11,12 +11,16 @@
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import Button from '../ui/Button.astro';
-import { GROUPS, vouchersIn } from '../../data/vouchers';
+import { GROUPS, vouchersIn, type GroupId } from '../../data/vouchers';
+
+/** groups: only these categories (the service pages); all 7 by default */
+interface Props { groups?: GroupId[] }
+const { groups } = Astro.props;
 
 const files = import.meta.glob<{ default: ImageMetadata }>('../../assets/grupe/grupa-*.jpg', { eager: true });
 const front = (id: string) => files[`../../assets/grupe/grupa-${id}.jpg`]?.default;
 
-const items = GROUPS.map((g) => {
+const items = GROUPS.filter((g) => !groups || groups.includes(g.id)).map((g) => {
   const list = vouchersIn(g.id);
   const v = list[0];
   return { g, v, n: list.length, img: front(g.id) };
@@ -26,7 +30,7 @@ const plural = (n: number) => (n === 1 ? '1 voucher' : `${n} vouchere`);
 <div class="eg" data-eg>
   <ul class="eg-row" role="list">
     {items.map(({ g, v, n, img }, i) => (
-      <li class:list={['eg-item', { on: i === 0 }]} data-i={i} data-title={g.title} data-hook={g.hook} data-href={g.slug} data-count={plural(n)}>
+      <li class:list={['eg-item', { on: i === 0 }]} data-i={i} data-n={g.order} data-title={g.title} data-hook={g.hook} data-href={g.slug} data-count={plural(n)}>
         <a href={g.slug} aria-label={`${g.title}: ${plural(n)}`}>
           {img && <Image src={img} alt={`Voucher ${v?.line ?? ''}: ${g.title}. ${g.hook}`} widths={[480, 900, 1400]} sizes="(max-width: 820px) 90vw, 46rem" loading={i < 2 ? 'eager' : 'lazy'} />}
           <span class="eg-veil" aria-hidden="true"></span>
@@ -40,7 +44,7 @@ const plural = (n: number) => (n === 1 ? '1 voucher' : `${n} vouchere`);
     <button class="eg-arw eg-prev off" type="button" aria-label="Categoria anterioară"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
     <button class="eg-arw eg-next" type="button" aria-label="Categoria următoare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
     <div class="eg-txt" aria-live="polite">
-      <span class="eg-n">Categoria <b data-cap="n">1</b> din 7 · <span data-cap="count">{plural(items[0].n)}</span></span>
+      <span class="eg-n">Categoria <b data-cap="n">{items[0].g.order}</b> din 7 · <span data-cap="count">{plural(items[0].n)}</span></span>
       <h3 data-cap="title">{items[0].g.title}</h3>
       <p data-cap="hook">{items[0].g.hook}</p>
     </div>
@@ -65,7 +69,7 @@ const plural = (n: number) => (n === 1 ? '1 voucher' : `${n} vouchere`);
       txt.classList.add('out');
       clearTimeout(swap);
       swap = window.setTimeout(() => {
-        cap('n').textContent = String(i + 1);
+        cap('n').textContent = d.n!;
         cap('count').textContent = d.count!;
         cap('title').textContent = d.title!;
         cap('hook').textContent = d.hook!;
