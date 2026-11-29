@@ -1,0 +1,23 @@
+---
+/**
+ * /servicii/ (SEO.md §4.2): every service, in order of importance. CollectionPage + ItemList.
+ * No breadcrumb (Cata, 29 Nov 2026).
+ */
+import Base from '../../layouts/Base.astro';
+import ServiciiStage from '../../components/servicii/ServiciiStage.astro';
+import { webPage, SITE_URL } from '../../data/schema';
+import { MAIN } from '../../data/services';
+
+const title = 'Servicii medicale Oradea | Clinica Ecomed';
+const description = 'Serviciile Clinicii Ecomed din Oradea: medicină de familie, ecografie, EKG, Holter TA, osteodensitometrie, kinetoterapie, recuperare medicală, terapii beauty.';
+const page = { ...webPage('/servicii/', title, description), '@type': 'CollectionPage' };
+const list = {
+  '@type': 'ItemList',
+  itemListElement: [...MAIN.map((s) => ({ n: s.name, u: s.href })), { n: 'Vouchere', u: '/vouchere/' }].map((x, i) => ({
+    '@type': 'ListItem', position: i + 1, name: x.n, url: new URL(x.u, SITE_URL).href,
+  })),
+};
+---
+<Base intro title={title} description={description} schema={[page, list]}>
+  <ServiciiStage />
+</Base>

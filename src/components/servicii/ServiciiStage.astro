@@ -1,0 +1,477 @@
+---
+/**
+ * /servicii/ (E2, Cata 29 Nov 2026): every service, in order of importance, as one pinned stage like home
+ * (stage.ts: a different transition at each boundary, one gesture = one scene, phones too).
+ *  - Hero: the H1 between the three service drawings (tilted glass plates that follow the pointer in 3D) and
+ *    five tiles; on desktop the tile under the pointer sends a big card floating to the front, in the middle of
+ *    the screen, while the rest of the hero sinks back (the tiles never move, so the pointer never loses them).
+ *  - The 3 main services: drawing + centred text, the title beside its number (number first on 1 and 3).
+ *  - Vouchere (the home gallery) → Servicii auxiliare (list + detail panel) → final call.
+ * No breadcrumb (Cata). Copy: src/data/services.ts, MOCK until the owner's list arrives.
+ * Drawings: ServiceArt (each draws itself the first time its scene arrives).
+ */
+import Section from '../Section.astro';
+import SectionHead from '../ui/SectionHead.astro';
+import Button from '../ui/Button.astro';
+import Icon from '../ui/Icon.astro';
+import VoucherGallery from '../home/VoucherGallery.astro';
+import ServiceArt from './ServiceArt.astro';
+import { MAIN, AUX } from '../../data/services';
+import { site } from '../../data/site';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const jumps = [
+  ...MAIN.map((s) => ({ href: `#${s.id}`, t: s.short, icon: s.icon, c: s.colour, d: s.hover, inc: s.includes.slice(0, 3).map((x) => x.t) })),
+  { href: '#vouchere', t: 'Vouchere', icon: 'gift' as const, c: '#F5A02A', d: 'Șapte categorii de pachete, pentru dumneavoastră sau cadou.', inc: ['Pachete pentru corp', 'Îngrijire pentru față', 'Recuperare'] },
+  { href: '#auxiliare', t: 'Servicii auxiliare', icon: 'grid' as const, c: '#5E93D6', d: 'Investigații în clinică și terapii complementare.', inc: ['Ecografie', 'EKG și Holter TA', 'Neurofeedback'] },
+];
+const grounds = ['navy', 'peach', 'light'] as const;
+const tx = ['zoomslide', 'iris', 'portal'];
+const groups = ['Investigații', 'Terapii'] as const;
+---
+<div data-stage>
+  <div class="scene">
+    <Section ground="light" seed={301} class="hero sv-hero" aria-labelledby="sv-h1">
+      <div class="hz" data-hz>
+        <div class="plates" aria-hidden="true">
+          <div class="pl pl-a" style="--c:#7FB0EC"><ServiceArt art="familie" /></div>
+          <div class="pl pl-b" style="--c:#FFB547"><ServiceArt art="kineto" /></div>
+          <div class="pl pl-c" style="--c:#FF9C7E"><ServiceArt art="beauty" /></div>
+          <div class="pl pl-d" style="--c:#A9CBEE"><ServiceArt art="hero" /></div>
+        </div>
+        <div class="copy">
+          <p class="chip liquid"><Icon name="heart-pulse" size="1rem" stroke={2} /> Clinica Ecomed · Oradea</p>
+          <h1 id="sv-h1">Servicii medicale <span class="accent">în Oradea</span></h1>
+          <p class="lead">Medicină de familie, recuperare medicală și terapii beauty, sub același acoperiș. Alegeți ce vă interesează sau sunați-ne și vă îndrumăm noi.</p>
+          <nav class="jumps" aria-label="Serviciile de pe această pagină">
+            {jumps.map((j, i) => (
+              <a class="jump liquid" href={j.href} style={`--c:${j.c}`} data-j={i}>
+                <span class="j-ic"><Icon name={j.icon} size="1.6rem" stroke={1.8} /></span>
+                <span class="j-t">{j.t}</span>
+                <span class="j-n">{pad(i + 1)}</span>
+              </a>
+            ))}
+          </nav>
+          <div class="btns"><Button variant="call" size="lg" /></div>
+        </div>
+        <!-- the floating cards (desktop): one per tile, flown from the tile to the middle of the screen -->
+        <div class="fcs" aria-hidden="true">
+          {jumps.map((j, i) => (
+            <div class="fc" data-fc={i} style={`--c:${j.c}`}>
+              <span class="fc-n">{pad(i + 1)} / 05</span>
+              <span class="fc-ic"><Icon name={j.icon} size="2.2rem" stroke={1.7} /></span>
+              <strong class="fc-t">{j.t}</strong>
+              <span class="fc-d">{j.d}</span>
+              <span class="fc-inc">{j.inc.map((x) => <span><Icon name="check" size="0.95rem" stroke={2.4} />{x}</span>)}</span>
+              <span class="fc-go">Apăsați pentru detalii <Icon name="arrow" size="1.1rem" stroke={2} /></span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </Section>
+  </div>
+
+  {MAIN.map((s, i) => (
+    <div class="scene" data-tx={tx[i]}>
+      <Section ground={grounds[i]} seed={302 + i} id={s.id} aria-labelledby={`h-${s.id}`}>
+        <div class:list={['main', { flip: i % 2 === 1 }]} style={`--c:${s.colour}`}>
+          <div class="plate"><ServiceArt art={s.art} /></div>
+          <div class="txt">
+            <div class="ttl">
+              <span class="num" aria-hidden="true">{pad(i + 1)}</span>
+              <h2 id={`h-${s.id}`}><span class="t1">{s.title[0]}</span>{s.title[1] && <span class="t2">{s.title[1]}</span>}</h2>
+            </div>
+            <p class="desc">{s.lead}</p>
+            <ul class="inc" role="list">
+              {s.includes.map((x) => <li><span class="i-ic"><Icon name={x.icon} size="1.1rem" stroke={2} /></span>{x.t}</li>)}
+            </ul>
+            <div class="btns cta-row">
+              <Button variant="primary" size="lg" href={s.href} iconEnd="arrow">Vedeți detalii</Button>
+              <Button variant="secondary" size="lg" href={site.phoneHref} icon="phone">Programare</Button>
+            </div>
+          </div>
+        </div>
+      </Section>
+    </div>
+  ))}
+
+  <div class="scene" data-tx="blinds">
+    <Section ground="navy" seed={306} id="vouchere">
+      <SectionHead eyebrow="04 · Vouchere" title="Pachete pentru dumneavoastră sau cadou" />
+      <VoucherGallery />
+    </Section>
+  </div>
+
+  <!-- Servicii auxiliare: the list on the left, the chosen service in a big panel on the right (hover, focus or
+       tap); without JS every panel shows under the list -->
+  <div class="scene" data-tx="cube">
+    <Section ground="peach" seed={307} id="auxiliare">
+      <SectionHead eyebrow="05 · Servicii auxiliare" title="Investigații și terapii complementare" />
+      <div class="ax" data-ax>
+        <div class="ax-list" role="tablist" aria-orientation="vertical" aria-label="Servicii auxiliare">
+          {groups.map((g) => (
+            <div class="ax-g">
+              <p class="ax-gt">{g}</p>
+              {AUX.map((a, k) => a.group === g && (
+                <button type="button" class:list={['ax-b', { on: k === 0 }]} role="tab" id={`axt-${k}`} aria-controls={`axp-${k}`} aria-selected={k === 0 ? 'true' : 'false'} tabindex={k === 0 ? 0 : -1} data-k={k}>
+                  <span class="ax-bi"><Icon name={a.icon} size="1.3rem" stroke={1.9} /></span>{a.name}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div class="ax-panels">
+          {AUX.map((a, k) => (
+            <article class:list={['ax-p', 'liquid', { on: k === 0 }]} role="tabpanel" id={`axp-${k}`} aria-labelledby={`axt-${k}`}>
+              <div class="ax-head">
+                <p class="ax-eb">{a.group} · {pad(k + 1)} / {AUX.length}</p>
+                <h3>{a.name}</h3>
+                <p class="ax-line">{a.line}</p>
+              </div>
+              <div class="ax-art" aria-hidden="true">
+                <i class="r r1"></i><i class="r r2"></i><i class="r r3"></i>
+                <span class="ax-ic"><Icon name={a.icon} size="2.8rem" stroke={1.6} /></span>
+              </div>
+              <div class="ax-rest">
+                <p class="ax-d">{a.desc}</p>
+                <dl class="ax-f">
+                  {a.facts.map(([l, v]) => <div><dt>{l}</dt><dd>{v}</dd></div>)}
+                </dl>
+                <a class="ax-go" href={a.href}>Aflați mai multe <Icon name="arrow" size="1.2rem" stroke={2} /></a>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </Section>
+  </div>
+
+  <div class="scene" data-tx="diagonal">
+    <Section ground="orange" seed={308} aria-labelledby="h-cta">
+      <div class="cta">
+        <SectionHead eyebrow="Programări" title="Nu știți exact de ce aveți nevoie?">
+          <p>Sunați-ne și vă îndrumăm către serviciul potrivit. Consultațiile se fac pe bază de programare.</p>
+        </SectionHead>
+        <ul class="hrs" role="list">
+          {site.hours.map((h, i) => <li class="liquid"><Icon name={i === 0 ? 'sun' : 'sunset'} size="1.3rem" stroke={1.8} /><strong>{h.days}</strong><span>{h.time}</span></li>)}
+        </ul>
+        <div class="btns center"><Button variant="call" size="lg" /><Button variant="secondary" size="lg" href="/contact/" iconEnd="arrow">Contact</Button></div>
+      </div>
+    </Section>
+  </div>
+</div>
+
+<script>
+  // a scene keeps its drawing once it has been drawn (the stage marks the scene on screen 'settled')
+  document.querySelectorAll<HTMLElement>('[data-stage] > .scene').forEach((sc) => {
+    const mark = () => { if (sc.classList.contains('settled') && !sc.classList.contains('drawn')) sc.classList.add('drawn'); };   // add only once: re-adding still fires the observer
+    new MutationObserver(mark).observe(sc, { attributes: true, attributeFilter: ['class'] });
+    mark();
+  });
+
+  const desk = matchMedia('(min-width: 821px) and (hover: hover) and (pointer: fine)');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // ── hero: the floating card and the plates that follow the pointer ──
+  document.querySelectorAll<HTMLElement>('[data-hz]').forEach((hz) => {
+    const tiles = [...hz.querySelectorAll<HTMLElement>('[data-j]')];
+    const cards = [...hz.querySelectorAll<HTMLElement>('[data-fc]')];
+    let on = -1, offT = 0;
+    const show = (k: number) => {
+      clearTimeout(offT);
+      if (!desk.matches || k === on) return;
+      // the card starts on its tile (position and size), then flies to the middle and to the front
+      const t = tiles[k].getBoundingClientRect(), c = cards[k];
+      c.style.transition = 'none';
+      c.classList.remove('on');
+      c.style.transform = 'none';                   // measure its resting place, untransformed
+      const r = c.getBoundingClientRect();
+      c.style.transform = '';
+      // rest in the middle of the free space between the header and the tiles, shrunk if it would not fit
+      const top = (document.querySelector('.site-header .bar')?.getBoundingClientRect().bottom ?? 0) + 46;   // a little lower than the header (Cata)
+      const bottom = hz.querySelector('.jumps')!.getBoundingClientRect().top - 8;
+      const cs = Math.min(1, (bottom - top) / r.height);
+      c.style.setProperty('--cs', cs.toFixed(3));
+      c.style.setProperty('--cy', `${(top + bottom) / 2 - (r.top + r.height / 2)}px`);
+      c.style.setProperty('--fx', `${t.left + t.width / 2 - (r.left + r.width / 2)}px`);
+      c.style.setProperty('--fy', `${t.top + t.height / 2 - (r.top + r.height / 2)}px`);
+      c.style.setProperty('--fs', (t.width / r.width).toFixed(3));
+      void c.offsetWidth;
+      c.style.transition = '';
+      cards.forEach((x, i) => x.classList.toggle('on', i === k));
+      tiles.forEach((x, i) => x.classList.toggle('hot', i === k));
+      hz.classList.add('focusing');
+      on = k;
+    };
+    const hide = () => { offT = window.setTimeout(() => { cards.forEach((x) => x.classList.remove('on')); tiles.forEach((x) => x.classList.remove('hot')); hz.classList.remove('focusing'); on = -1; }, 140); };
+    tiles.forEach((t, k) => {
+      t.addEventListener('pointerenter', () => show(k));
+      t.addEventListener('focus', () => show(k));
+      t.addEventListener('pointerleave', hide);
+      t.addEventListener('blur', hide);
+    });
+    // the drawings lean towards the pointer
+    hz.addEventListener('pointermove', (e) => {
+      if (!desk.matches || still.matches) return;
+      const b = hz.getBoundingClientRect();
+      hz.style.setProperty('--px', ((e.clientX - b.left) / b.width - 0.5).toFixed(3));
+      hz.style.setProperty('--py', ((e.clientY - b.top) / b.height - 0.5).toFixed(3));
+    });
+    hz.addEventListener('pointerleave', () => { hz.style.setProperty('--px', '0'); hz.style.setProperty('--py', '0'); });
+  });
+
+  // ── servicii auxiliare: tabs (hover or focus on desktop, tap anywhere) ──
+  document.querySelectorAll<HTMLElement>('[data-ax]').forEach((ax) => {
+    ax.classList.add('ax-on');
+    const tabs = [...ax.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const panels = [...ax.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+    const pick = (k: number, focus = false) => {
+      tabs.forEach((t) => { const y = +t.dataset.k! === k; t.classList.toggle('on', y); t.setAttribute('aria-selected', String(y)); t.tabIndex = y ? 0 : -1; });
+      panels.forEach((p, i) => p.classList.toggle('on', i === k));
+      if (focus) tabs.find((t) => +t.dataset.k! === k)?.focus();
+    };
+    tabs.forEach((t) => {
+      const k = +t.dataset.k!;
+      t.addEventListener('click', () => pick(k));
+      t.addEventListener('pointerenter', () => { if (desk.matches) pick(k); });
+      t.addEventListener('keydown', (e) => {
+        const i = tabs.indexOf(t), n = tabs.length;
+        const to = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? (i - 1 + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
+        if (to < 0) return;
+        e.preventDefault(); pick(+tabs[to].dataset.k!, true);
+      });
+    });
+  });
+</script>
+
+<style>
+  /* ═══ hero ═══ */
+  :global(.sv-hero.section) { min-height: 100vh; min-height: 100svh; display: grid; align-content: center; padding-top: 6.6rem; padding-bottom: 2rem; }
+  .hz { --px: 0; --py: 0; position: relative; max-width: var(--container-page); margin: 0 auto; perspective: 1400px; }
+  .copy { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; text-align: center;
+    transition: opacity 500ms ease, transform 700ms cubic-bezier(0.22, 1, 0.36, 1), filter 500ms ease; }
+  .chip { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0; padding: 0.5rem 1rem; border-radius: var(--radius-pill);
+    font-size: var(--text-small); font-weight: var(--font-weight-medium); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ctx-eyebrow); --lg-fill: rgb(255 255 255 / 0.5); }
+  .chip :global(svg) { color: var(--color-sky-ink); }
+  h1 { margin: 1.3rem 0 0; max-width: 46rem; font-size: var(--text-display); line-height: var(--text-display--line-height); letter-spacing: var(--text-display--letter-spacing); font-weight: 700; color: var(--color-navy-900); text-wrap: balance; }
+  .accent { color: var(--color-sky-ink); }
+  .lead { margin: 1.2rem 0 0; max-width: 36rem; font-size: var(--text-lead); line-height: var(--text-lead--line-height); color: var(--ctx-muted); text-wrap: balance; }
+  .copy > .btns { margin-top: 2rem; }
+
+  /* the three drawings on tilted glass plates around the title; they lean with the pointer */
+  .plates { position: absolute; inset: -2rem 0 auto; height: 27rem; pointer-events: none; transform-style: preserve-3d; z-index: 1;
+    transition: opacity 500ms ease, filter 500ms ease; }
+  .pl { position: absolute; width: 14.5rem; aspect-ratio: 1179 / 1400; border-radius: 1.6rem; overflow: hidden; background: rgb(255 255 255 / 0.92);
+    box-shadow: 0 2.4rem 3.6rem -2rem color-mix(in srgb, var(--c) 80%, black), 0 0 0 0.45rem color-mix(in srgb, var(--c) 35%, transparent);
+    transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1); animation: drift 9s ease-in-out infinite alternate; }
+  .pl-a { left: 2.5rem; top: -1rem; width: 12.5rem; --ry: 24deg; --rz: -7deg; transform: rotateY(calc(var(--ry) + var(--px) * 16deg)) rotateX(calc(var(--py) * -12deg)) rotate(var(--rz)); }
+  .pl-b { right: 2.5rem; top: -1rem; width: 12.5rem; --ry: -24deg; --rz: 7deg; animation-delay: -3s; transform: rotateY(calc(var(--ry) + var(--px) * 16deg)) rotateX(calc(var(--py) * -12deg)) rotate(var(--rz)); }
+  .pl-c { right: -1rem; top: 12.5rem; width: 11rem; --ry: -30deg; --rz: -5deg; animation-delay: -6s; transform: rotateY(calc(var(--ry) + var(--px) * 16deg)) rotateX(calc(var(--py) * -12deg)) rotate(var(--rz)); }
+  .pl-d { left: -1rem; top: 12.5rem; width: 11rem; --ry: 30deg; --rz: 5deg; animation-delay: -4.5s; transform: rotateY(calc(var(--ry) + var(--px) * 16deg)) rotateX(calc(var(--py) * -12deg)) rotate(var(--rz)); }
+  @keyframes drift { to { translate: 0 -0.9rem; } }
+
+  .jumps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; width: 100%; max-width: 70rem; margin-top: 2.4rem; }
+  .jump { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.8rem; min-height: 9.5rem; padding: 1.3rem 1rem;
+    border-radius: 1.5rem; color: inherit; text-decoration: none; font-weight: 600; font-size: 1.08rem; line-height: 1.25; text-align: center;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 50%, transparent), 0 1.2rem 2.4rem -1.6rem color-mix(in srgb, var(--c) 80%, black);
+    transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 300ms ease; }
+  .j-ic { display: grid; place-items: center; width: 3.6rem; height: 3.6rem; border-radius: 50%; background: var(--c); color: var(--color-navy-900);
+    box-shadow: 0 0.7rem 1.4rem -0.7rem var(--c), inset 0 1px 0 rgb(255 255 255 / 0.6); }
+  .j-n { position: absolute; top: 0.7rem; right: 0.9rem; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; color: var(--ctx-muted); }
+  .jump.hot { transform: translateY(-0.4rem); box-shadow: inset 0 0 0 2px var(--c), 0 1.6rem 2.6rem -1.4rem color-mix(in srgb, var(--c) 90%, black); }
+
+  /* the card that floats to the front: it starts on its tile (--fx/--fy/--fs), turned away, and comes forward
+     to the middle; the hero behind sinks back and blurs */
+  .fcs { position: absolute; inset: -3.4rem 0 auto; z-index: 3; pointer-events: none; display: grid; justify-items: center; transform-style: preserve-3d; }
+  .fc { grid-area: 1 / 1; width: min(42rem, 92%); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.55rem;
+    padding: 1.7rem 2.4rem 1.6rem; border-radius: 2rem; position: relative;
+    background: linear-gradient(160deg, rgb(255 255 255 / 0.97), color-mix(in srgb, var(--c) 18%, white));
+    box-shadow: 0 3rem 6rem -2rem rgb(22 36 61 / 0.55), 0 0 0 2px color-mix(in srgb, var(--c) 70%, white), 0 0 0 0.6rem color-mix(in srgb, var(--c) 22%, transparent);
+    opacity: 0; visibility: hidden;
+    transform: translate3d(var(--fx, 0), var(--fy, 0), -260px) scale(var(--fs, 0.3)) rotateX(38deg);
+    transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease, visibility 0s linear 720ms; }
+  .fc.on { opacity: 1; visibility: visible; transform: translate3d(0, var(--cy, 0px), 0) scale(var(--cs, 1)) rotateX(0deg);
+    transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, visibility 0s; animation: float 4.5s ease-in-out 720ms infinite alternate; }
+  @keyframes float { to { translate: 0 -0.7rem; rotate: 0.6deg; } }
+  .fc-n { position: absolute; top: 1.1rem; right: 1.4rem; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.08em; color: var(--ctx-muted); }
+  .fc-ic { display: grid; place-items: center; width: 4.6rem; height: 4.6rem; border-radius: 50%; background: var(--c); color: var(--color-navy-900);
+    box-shadow: 0 1rem 2rem -0.9rem var(--c), 0 0 0 0.55rem color-mix(in srgb, var(--c) 25%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.6); }
+  .fc-t { margin-top: 0.3rem; font-size: 2.3rem; line-height: 1.1; color: var(--color-navy-900); }
+  .fc-d { font-size: 1.18rem; line-height: 1.5; color: var(--color-navy-700, #2B3F63); max-width: 32rem; }
+  .fc-inc { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.45rem; margin-top: 0.3rem; }
+  .fc-inc span { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border-radius: 999px; font-size: 0.95rem; font-weight: 600;
+    background: color-mix(in srgb, var(--c) 22%, white); color: var(--color-navy-900); }
+  .fc-inc :global(svg) { color: color-mix(in srgb, var(--c) 60%, var(--color-navy-900)); }
+  .fc-go { display: inline-flex; align-items: center; gap: 0.45rem; margin-top: 0.4rem; font-weight: 700; font-size: 1.05rem; color: var(--color-navy-900); }
+  .hz.focusing .copy > :not(.jumps) { opacity: 0.18; filter: blur(5px); transform: scale(0.95); transition: opacity 500ms ease, filter 500ms ease, transform 700ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .copy > * { transition: opacity 500ms ease, filter 500ms ease, transform 700ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .hz.focusing .plates { opacity: 0.35; filter: blur(4px); }
+  .hz.focusing .jump:not(.hot) { opacity: 0.6; }
+
+  /* ═══ the 3 main services ═══ */
+  .main { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: center; gap: clamp(2rem, 5vw, 5rem); max-width: var(--container-page); margin: 0 auto; }
+  .main.flip .plate { order: 2; }
+  .plate { justify-self: center; width: min(100%, calc((100svh - 11rem) * 0.842)); aspect-ratio: 1179 / 1400; border-radius: 2rem; overflow: hidden;
+    background: rgb(255 255 255 / 0.92); box-shadow: 0 2rem 4rem -2rem color-mix(in srgb, var(--c) 70%, black), inset 0 0 0 1px rgb(255 255 255 / 0.8), 0 0 0 0.5rem color-mix(in srgb, var(--c) 30%, transparent); }
+  .txt { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  /* the number beside the title: number first on 1 and 3, after the title on 2 */
+  .ttl { display: flex; align-items: center; justify-content: center; gap: 1.2rem; }
+  .flip .ttl { flex-direction: row-reverse; }
+  .num { --nc: var(--c); flex: none; font-size: 5.4rem; line-height: 0.9; font-weight: 700; color: transparent; -webkit-text-stroke: 2px var(--nc); letter-spacing: 0.02em; }
+  :global([data-ground='light']) .num, :global([data-ground='peach']) .num { --nc: var(--color-orange-ink, #B86200); }
+  /* navy (Cata: "add some orange"): the number, the icons and the main button turn orange */
+  :global([data-ground='navy']) .num { --nc: var(--color-orange); }
+  :global([data-ground='navy']) .i-ic { background: rgb(253 158 1 / 0.16); color: var(--color-orange); box-shadow: inset 0 0 0 1px rgb(253 158 1 / 0.45); }
+  :global([data-ground='navy']) .cta-row :global(.btn-primary) { --lg-fill: var(--color-orange); --lg-solid: var(--color-orange); background: var(--color-orange); color: var(--color-navy-900); }
+  :global([data-ground='navy']) .t2 { color: var(--color-orange); }
+  h2 { margin: 0; display: flex; flex-direction: column; align-items: flex-start; font-size: var(--text-h1); line-height: 1.05; letter-spacing: var(--text-h1--letter-spacing); font-weight: 700; text-align: left; }
+  .flip h2 { align-items: flex-end; text-align: right; }
+  .t1 { white-space: nowrap; }
+  .t2 { align-self: center; margin-top: 0.35rem; font-size: 0.5em; font-weight: 600; letter-spacing: 0; color: var(--nc2, var(--ctx-muted)); }
+  .desc { margin: 1.2rem 0 0; max-width: 36rem; font-size: var(--text-lead); line-height: var(--text-lead--line-height); color: var(--ctx-muted); text-wrap: pretty; }
+  .inc { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; gap: 0.75rem 2.2rem; margin: 1.7rem 0 0; padding: 0; list-style: none; text-align: left; }
+  .inc li { display: flex; align-items: center; gap: 0.65rem; font-size: 1.12rem; font-weight: 500; }
+  .i-ic { flex: none; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: color-mix(in srgb, var(--c) 30%, transparent); color: var(--c); }
+  :global([data-ground='light']) .i-ic, :global([data-ground='peach']) .i-ic { color: var(--color-navy-900); background: color-mix(in srgb, var(--c) 45%, white); }
+  .cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.9rem; margin-top: 2.2rem; }
+  .cta-row :global(.btn) { min-height: 4rem; padding: 0 2.1rem; font-size: 1.22rem; }
+
+  /* ═══ servicii auxiliare: list + panel ═══ */
+  .ax { display: grid; grid-template-columns: minmax(0, 23rem) minmax(0, 1fr); gap: 2.2rem; max-width: 70rem; margin: 2rem auto 0; align-items: stretch; }
+  .ax-list { display: grid; gap: 1rem; align-content: center; }
+  .ax-g { display: grid; gap: 0.3rem; }
+  .ax-gt { margin: 0 0 0.15rem 0.5rem; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ctx-eyebrow); }
+  .ax-b { display: flex; align-items: center; gap: 0.8rem; width: 100%; padding: 0.4rem 1rem 0.4rem 0.4rem; border: 0; border-radius: 999px; background: transparent;
+    font: inherit; font-size: 1.3rem; font-weight: 500; line-height: 1.2; color: inherit; text-align: left; cursor: pointer;
+    transition: background-color 250ms ease, transform 300ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 250ms ease; }
+  .ax-bi { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: rgb(255 255 255 / 0.6); color: var(--color-orange-ink, #B86200); transition: background-color 250ms ease, color 250ms ease; }
+  .ax-b.on { background: rgb(255 255 255 / 0.75); font-weight: 650; transform: translateX(0.4rem); box-shadow: 0 0.8rem 1.6rem -1rem rgb(22 36 61 / 0.35); }
+  .ax-b.on .ax-bi { background: var(--color-orange); color: var(--color-navy-900); }
+  .ax-b:focus-visible { outline: 2px solid var(--color-navy-900); outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) { .ax-b:hover:not(.on) { background: rgb(255 255 255 / 0.4); } }
+
+  /* the panel (Cata): name top left, the animation top right, everything else centred under them; it fills the card */
+  .ax-panels { display: grid; }
+  .ax-p { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'head art' 'rest rest'; grid-template-rows: auto 1fr;
+    column-gap: 1.5rem; row-gap: 1.6rem; padding: 2.6rem 2.8rem 2.4rem; border-radius: 2rem; --lg-fill: rgb(255 255 255 / 0.55); }
+  .ax-on .ax-panels { grid-template-areas: 'p'; }
+  .ax-on .ax-p { grid-area: p; opacity: 0; visibility: hidden; transform: translateY(1rem) scale(0.98);
+    transition: opacity 300ms ease, transform 500ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 300ms; }
+  .ax-on .ax-p.on { opacity: 1; visibility: visible; transform: none; transition: opacity 350ms ease 80ms, transform 550ms cubic-bezier(0.22, 1, 0.36, 1) 80ms, visibility 0s; }
+  .ax-head { grid-area: head; align-self: center; }
+  .ax-eb { margin: 0; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ctx-eyebrow); }
+  .ax-p h3 { margin: 0.5rem 0 0; font-size: 3rem; line-height: 1.05; font-weight: 700; }
+  .ax-line { margin: 0.55rem 0 0; font-size: 1.3rem; font-weight: 600; color: var(--color-orange-ink, #B86200); }
+  /* the icon inside rings, like the drawings' rings; they turn slowly */
+  .ax-art { grid-area: art; position: relative; width: 11rem; height: 11rem; display: grid; place-items: center; }
+  .r { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--color-orange); }
+  .r1 { inset: 1.3rem; border-color: rgb(94 147 214 / 0.8); }
+  .r2 { inset: 0.4rem; border-width: 3px; border-color: var(--color-orange) transparent var(--color-orange) var(--color-orange); animation: turn 14s linear infinite; }
+  .r3 { inset: -0.5rem; border-width: 1.5px; border-color: rgb(94 147 214 / 0.55) rgb(94 147 214 / 0.55) transparent rgb(94 147 214 / 0.55); animation: turn 22s linear infinite reverse; }
+  @keyframes turn { to { rotate: 360deg; } }
+  .ax-ic { position: relative; display: grid; place-items: center; width: 6.2rem; height: 6.2rem; border-radius: 50%; background: var(--color-orange); color: var(--color-navy-900);
+    box-shadow: 0 1rem 2rem -0.8rem rgb(253 158 1 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.6); }
+  .ax-rest { grid-area: rest; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 1.4rem; text-align: center; }
+  .ax-d { margin: 0; font-size: 1.35rem; line-height: 1.55; color: var(--ctx-fg, var(--color-navy-900)); max-width: 40rem; text-wrap: balance; }
+  .ax-f { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; margin: 0; width: 100%; }
+  .ax-f div { display: grid; align-content: center; gap: 0.3rem; padding: 1.1rem 0.9rem; border-radius: 1.3rem; background: rgb(255 255 255 / 0.65); box-shadow: inset 0 0 0 1px rgb(253 158 1 / 0.25); }
+  .ax-f dt { font-size: 0.88rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-orange-ink, #B86200); }
+  .ax-f dd { margin: 0; font-size: 1.4rem; font-weight: 700; line-height: 1.25; }
+  .ax-go { display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.9rem 1.7rem; border-radius: 999px; background: var(--color-navy-900); color: #fff;
+    font-weight: 700; font-size: 1.15rem; text-decoration: none; transition: transform 250ms ease, background-color 250ms ease; }
+  @media (hover: hover) and (pointer: fine) { .ax-go:hover { transform: translateY(-2px); background: var(--color-navy-700, #2B3F63); } }
+
+  /* ═══ final call ═══ */
+  .cta { max-width: 52rem; margin: 0 auto; display: flex; flex-direction: column; align-items: center; }
+  .cta :global(.head .title) { font-size: var(--text-display); line-height: var(--text-display--line-height); font-weight: 700; }
+  .hrs { display: flex; gap: 1rem; margin: 2rem 0 0; padding: 0; list-style: none; }
+  .hrs li { display: flex; align-items: center; gap: 0.7rem; padding: 0.9rem 1.3rem; border-radius: 1.2rem; font-size: 1.1rem; }
+  .hrs span { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .center { display: flex; justify-content: center; margin-top: 2rem; }
+  .btns { gap: 0.8rem; flex-wrap: wrap; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pl, .fc.on, .r2, .r3 { animation: none; }
+    .fc, .fc.on, .copy > *, .ax-p, .ax-b { transition: none !important; }
+  }
+
+  /* ═══ phones: every scene is one screen (375×667 up) ═══ */
+  @media (max-width: 820px) {
+    .scene > :global(.section) { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box;
+      padding-top: calc(5.4rem + env(safe-area-inset-top, 0px)); padding-bottom: calc(1.4rem + env(safe-area-inset-bottom, 0px)); }
+    .scene :global(.head .title.t-h1), .scene :global(.head .title.t-h2) { font-size: 1.75rem; line-height: 1.15; }
+
+    /* hero: the three drawings in a small fan above the title */
+    .plates { position: relative; inset: auto; height: 8.6rem; margin: 0 auto 0.6rem; width: 15rem; }
+    .pl { width: 6.2rem; border-radius: 0.9rem; box-shadow: 0 1.2rem 2rem -1.4rem color-mix(in srgb, var(--c) 80%, black), 0 0 0 0.25rem color-mix(in srgb, var(--c) 35%, transparent); }
+    .pl-a { left: 0; top: 1.4rem; --ry: 0deg; --rz: -10deg; }
+    .pl-b { left: 4.4rem; right: auto; top: 0; width: 6.2rem; --ry: 0deg; --rz: 0deg; z-index: 2; }
+    .pl-c { left: auto; right: 0; top: 1.4rem; width: 6.2rem; --ry: 0deg; --rz: 10deg; }
+    .fcs, .pl-d { display: none; }
+    h1 { font-size: 2.3rem; margin-top: 0.8rem; }
+    .chip { display: none; }
+    .lead { font-size: 1rem; line-height: 1.5; margin-top: 0.6rem; }
+    .jumps { grid-template-columns: 1fr 1fr; gap: 0.55rem; margin-top: 1.2rem; }
+    .jump { min-height: 0; flex-direction: row; justify-content: flex-start; gap: 0.6rem; padding: 0.6rem 0.7rem; border-radius: 1.1rem; font-size: 0.95rem; text-align: left; }
+    .jump:last-child { grid-column: 1 / -1; justify-content: center; }
+    .j-ic { width: 2.4rem; height: 2.4rem; flex: none; }
+    .j-ic :global(svg) { width: 1.2rem; height: 1.2rem; }
+    .j-n { display: none; }
+    .copy > .btns { margin-top: 1rem; align-self: stretch; }
+    .copy > .btns :global(.btn) { width: 100%; }
+
+    .main, .main.flip { grid-template-columns: 1fr; gap: 1rem; }
+    .main.flip .plate { order: 0; }
+    .plate { width: auto; height: 29svh; border-radius: 1.4rem; box-shadow: 0 1.4rem 2.6rem -1.6rem color-mix(in srgb, var(--c) 70%, black), 0 0 0 0.35rem color-mix(in srgb, var(--c) 30%, transparent); }
+    .ttl { gap: 0.7rem; }
+    .num { font-size: 2.9rem; -webkit-text-stroke-width: 1.5px; }
+    h2 { font-size: 1.6rem; }
+    .t2 { font-size: 0.62em; margin-top: 0.2rem; }
+    .desc { font-size: 0.98rem; line-height: 1.45; margin-top: 0.6rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .inc { grid-template-columns: repeat(2, minmax(0, max-content)); gap: 0.45rem 0.9rem; margin-top: 0.9rem; }
+    .inc li { font-size: 0.86rem; gap: 0.4rem; line-height: 1.2; }
+    .i-ic { width: 1.6rem; height: 1.6rem; }
+    .i-ic :global(svg) { width: 0.9rem; height: 0.9rem; }
+    .cta-row { width: 100%; flex-direction: column; gap: 0.5rem; margin-top: 1rem; }
+    .cta-row :global(.btn) { width: 100%; min-height: 3.4rem; font-size: 1.1rem; }
+    .cta-row :global(.btn-secondary) { display: none; }
+
+    /* auxiliare: the services as small chips (2 columns), the chosen one in a compact panel under them */
+    .ax { grid-template-columns: 1fr; gap: 0.8rem; margin-top: 1rem; }
+    .ax-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; }
+    .ax-g { display: contents; }
+    .ax-gt { display: none; }
+    .ax-b { font-size: 0.84rem; line-height: 1.15; padding: 0.3rem 0.5rem 0.3rem 0.3rem; gap: 0.4rem; background: rgb(255 255 255 / 0.35); }
+    .ax-b.on { transform: none; }
+    .ax-bi { width: 1.8rem; height: 1.8rem; }
+    .ax-bi :global(svg) { width: 0.95rem; height: 0.95rem; }
+    .ax-p { column-gap: 0.8rem; row-gap: 0.7rem; padding: 1rem 1.1rem; border-radius: 1.3rem; }
+    .ax-eb { font-size: 0.68rem; }
+    .ax-p h3 { margin-top: 0.2rem; font-size: 1.35rem; }
+    .ax-line { margin-top: 0.2rem; font-size: 0.86rem; }
+    .ax-art { width: 4.4rem; height: 4.4rem; }
+    .r1 { inset: 0.5rem; } .r2 { inset: 0.15rem; } .r3 { inset: -0.25rem; }
+    .ax-ic { width: 2.7rem; height: 2.7rem; }
+    .ax-ic :global(svg) { width: 1.35rem; height: 1.35rem; }
+    .ax-rest { gap: 0.6rem; }
+    .ax-d { font-size: 0.88rem; line-height: 1.4; }
+    .ax-f { gap: 0.35rem; }
+    .ax-f div { padding: 0.45rem 0.4rem; border-radius: 0.8rem; }
+    .ax-f dt { font-size: 0.6rem; }
+    .ax-f dd { font-size: 0.84rem; }
+    .ax-go { padding: 0.55rem 1.1rem; font-size: 0.9rem; }
+
+    .cta :global(.head .title) { font-size: 2.1rem; }
+    .hrs { flex-direction: column; align-self: stretch; gap: 0.5rem; margin-top: 1.4rem; }
+    .hrs li { justify-content: space-between; font-size: 1rem; padding: 0.75rem 1rem; }
+    .hrs strong { flex: 1; }
+    .center { align-self: stretch; flex-direction: column; align-items: stretch; margin-top: 1.4rem; gap: 0.55rem; }
+    .center :global(.btn) { width: 100%; }
+  }
+  @media (max-width: 820px) and (max-height: 720px) {
+    .plate { height: 24svh; }
+    .desc { -webkit-line-clamp: 2; }
+    .lead { display: none; }
+    .plates { height: 7rem; } .pl, .pl-b, .pl-c { width: 5rem; } .pl-b { left: 4.9rem; }
+  }
+</style>

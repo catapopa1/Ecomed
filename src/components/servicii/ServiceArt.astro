@@ -1,0 +1,43 @@
+---
+/**
+ * One service drawing that draws itself (scripts/service-art.mjs → src/data/serviceArt.json):
+ *  - 'familie' / 'kineto': true vector lines (the hero's pen);
+ *  - 'hero': the home hero's face (heroStrokes.json);
+ *  - 'beauty': the voucher 7 picture, uncovered line by line through a mask of its own traced lines.
+ * Every line has its delay and length (--d, --t). Inside the stage a scene draws its art the first time it
+ * arrives (ServiciiStage marks it .drawn). No stage / no JS: everything simply shows.
+ */
+import { getImage } from 'astro:assets';
+import data from '../../data/serviceArt.json';
+import hero from '../../data/heroStrokes.json';
+import face from '../../assets/desene/desen-7.png';
+
+interface Props { art: 'familie' | 'kineto' | 'beauty' | 'hero'; class?: string }
+const { art, class: cls } = Astro.props;
+const st = (p: { delay: number; dur: number }) => `--d:${p.delay}s;--t:${p.dur}s`;
+const g = globalThis as { __artN?: number };
+const uid = `am${(g.__artN = (g.__artN ?? 0) + 1)}`;
+const img = art === 'beauty' ? await getImage({ src: face, width: 1000, format: 'webp' }) : null;
+const b = data.beauty;
+---
+{art === 'beauty' && img ? (
+  <svg class:list={['sa', cls]} viewBox={`0 0 ${b.w} ${b.h}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <mask id={uid} maskUnits="userSpaceOnUse" x="0" y="0" width={b.w} height={b.h}>
+        {b.paths.map((p) => <path class="a-d" pathLength="1" d={p.d} stroke="#fff" stroke-width={p.w} style={st(p)} />)}
+      </mask>
+    </defs>
+    <image href={img.src} x="0" y="0" width={b.w} height={b.h} mask={`url(#${uid})`} preserveAspectRatio="none" />
+  </svg>
+) : (
+  <svg class:list={['sa', cls]} viewBox={`0 0 ${data.w} ${data.h}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    {(art === 'hero' ? hero.paths : data[art as 'familie' | 'kineto']).map((p) => <path class="a-d" pathLength="1" d={p.d} stroke={p.col} stroke-width={p.w} style={st(p)} />)}
+  </svg>
+)}
+
+<style>
+  .sa { display: block; width: 100%; height: 100%; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+  .a-d { fill: none; stroke-dasharray: 1 2; stroke-dashoffset: 0; transition: stroke-dashoffset var(--t) cubic-bezier(0.45, 0, 0.25, 1) calc(var(--d) * 0.7); }
+  :global(.stage-on .scene:not(.drawn)) .a-d { stroke-dashoffset: 1.02; transition: none; }
+  @media (prefers-reduced-motion: reduce) { .a-d { transition: none !important; } }
+</style>

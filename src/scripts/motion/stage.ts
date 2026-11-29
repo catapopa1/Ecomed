@@ -224,6 +224,7 @@ export function buildStage(root: ParentNode = document) {
   let t = 0;
   const stops: number[] = [0];
   const enterAt: number[] = [0];                 // timeline times the stepper stops at
+  const arrive: number[] = [];                   // when each scene has fully arrived (in-page links glide there)
   /** split a continuous stretch [a, b] into stops about one screen apart */
   const stretch = (a: number, b: number) => { const n = Math.max(1, Math.round((b - a) / 0.85)); for (let k = 1; k <= n; k++) stops.push(a + ((b - a) * k) / n); };
   scenes.forEach((s, i) => {
@@ -246,6 +247,7 @@ export function buildStage(root: ParentNode = document) {
       if (k >= 0.72) { sec.style.height = `${vh}px`; gsap.set(inner, { scale: k, transformOrigin: '50% 50%' }); extra = 0; }
     }
     if (i) stops.push(t);                      // the scene has fully arrived
+    arrive[i] = t;
     // sideways track
     s.querySelectorAll<HTMLElement>('[data-htrack]').forEach((track) => {
       const view = track.parentElement!, pcs = getComputedStyle(view);
@@ -311,6 +313,17 @@ export function buildStage(root: ParentNode = document) {
   st = ScrollTrigger.create({ trigger: stage, start: 'top top', end: () => `+=${t * vh}`, pin: true, scrub: 0.14, animation: tl,
     onUpdate: (self) => { tell(self.progress * total); if (span && self.progress * total < span[1] + 0.3) setSkip(1); else if (span && self.progress * total > span[2] - 0.3) setSkip(-1); else if (self.direction) setSkip(self.direction); }, onRefresh: (self) => tell(self.progress * total) });
   tStops = [...new Set(stops.map((x) => +x.toFixed(4)))].sort((a, b) => a - b);
+  // in-page links (#id) to a scene: glide through the stage to that scene, not to its layer's place in the page
+  jump = (e: MouseEvent) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+    const id = a?.getAttribute('href')!.slice(1);
+    const el = id ? document.getElementById(id) : null;
+    const k = el ? scenes.findIndex((s) => s.contains(el)) : -1;
+    if (k < 0 || !st) return;
+    e.preventDefault();
+    pageTo(st.start + arrive[k] * vh);
+  };
+  document.addEventListener('click', jump);
   stageVh = vh;
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__stage = () => ({ stops: tStops, extra: scenes.map((c) => body(c).offsetHeight - vh) });
 }
@@ -322,8 +335,10 @@ export function stagePaging(): { stops: number[]; range: [number, number] } | nu
   return { stops: tStops.map((t) => st!.start + t * stageVh), range: [st.start, st.end] };
 }
 
+let jump: ((e: MouseEvent) => void) | null = null;
 export function killStage() {
   tStops = [];
+  if (jump) document.removeEventListener('click', jump); jump = null;
   document.querySelectorAll('.rec-lines').forEach((x) => x.remove());
   st?.kill(); st = null;
   tlMade?.revert(); tlMade = null;

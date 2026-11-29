@@ -20,6 +20,15 @@
         ],
         "createdAt": "2026-11-29T11:15:05.925Z",
         "reason": "Claude: the phone menu shrinks its rows, fonts and footer when Servicii opens so it fits one screen (Cata asked for this, 29 Nov); runs once per tap on a small fixed menu"
+      },
+      {
+        "rule": "layout-transition",
+        "value": "*",
+        "files": [
+          "src/components/servicii/ServiciiStage.astro"
+        ],
+        "createdAt": "2026-11-29T15:30:00.000Z",
+        "reason": "Claude: the /servicii/ hero tiles widen on hover (flex-grow) and reveal their details (max-height), an elastic row Cata asked for (29 Nov); 5 small tiles, desktop hover only, off with reduced motion"
       }
     ]
   }

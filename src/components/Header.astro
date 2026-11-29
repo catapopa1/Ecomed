@@ -360,6 +360,7 @@ const current = (href: string, panel?: boolean) =>
   }
   .link :global(.icon) { opacity: 0.85; }
   .has-panel .link { padding-right: 0.35rem; }
+  .has-panel .link[aria-current='page'], .has-panel .link[data-on] { padding-right: 0.9rem; }   /* the orange pill: the text centred in it (Cata) */
   .chev {
     position: relative; z-index: 1; display: grid; place-items: center; width: max(36px, 2.2rem); height: max(44px, 2.9rem);
     margin-right: 0.3rem; padding: 0; border: 0; background: none; color: var(--color-navy); cursor: pointer; border-radius: var(--radius-pill);
