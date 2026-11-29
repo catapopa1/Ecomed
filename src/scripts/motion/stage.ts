@@ -260,7 +260,8 @@ export function buildStage(root: ParentNode = document) {
     // and runs off the screen (left side or bottom / right side or bottom). Scrolling down, the card leaves
     // along its left line, the next one arrives along the right line from where it leaves the screen, and then
     // the lines move: the old pair goes, the new card's own pair draws out of its edges.
-    s.querySelectorAll<HTMLElement>('[data-rec]').forEach((box) => recLines(tl, s, box, () => t, (x) => { t = x; }, stops, i));
+    // (phones: the cards are a swipe row instead)
+    if (innerWidth > 820) s.querySelectorAll<HTMLElement>('[data-rec]').forEach((box) => recLines(tl, s, box, () => t, (x) => { t = x; }, stops, i));
     // taller than the screen: the content scrolls inside the layer
     if (extra > 4) { const len = extra / vh; tl.to(body(s), { y: -extra, duration: len }, t); stretch(t, t + len); t += len; }
     t += HOLD / 2;
@@ -294,7 +295,7 @@ export function buildStage(root: ParentNode = document) {
   let settled: HTMLElement | null = null;
   const settle = (time: number) => {
     let s: HTMLElement | null = null;
-    scenes.forEach((sc, i) => { const d = i ? (TX[sc.dataset.tx ?? ''] ?? TX.lift).d : 0; const end = i + 1 < scenes.length ? enterAt[i + 1] : Infinity; if (time >= (i ? enterAt[i] : 0) + d - 0.02 && time < (end ?? Infinity)) s = sc; });
+    scenes.forEach((sc, i) => { const d = i ? (TX[sc.dataset.tx ?? ''] ?? TX.lift).d : 0; const end = i + 1 < scenes.length ? enterAt[i + 1] : Infinity; if (time >= (i ? enterAt[i] : 0) + d - 0.02 && time <= end + 0.02) s = sc; });   // settled through the stop where the next entrance starts (no hold between)
     if (s === settled) return;
     settled?.classList.remove('settled'); settled = s; (s as HTMLElement | null)?.classList.add('settled');
   };

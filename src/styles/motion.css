@@ -25,4 +25,24 @@ html.lenis, html.lenis body { height: auto; }
 .stage-on > .scene { position: absolute; inset: 0; overflow: hidden; will-change: transform; box-shadow: 0 2rem 5rem rgb(10 20 40 / 0.35); transform-origin: 50% 50%; }
 .stage-on > .scene > .section { min-height: 100vh; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; will-change: transform; }
 /* inside the stage a section is one screen: clear the fixed header on top, a little air at the bottom */
-.stage-on > .scene > .section:not(.hero) { padding-top: 6.6rem; padding-bottom: 2.4rem; }
+@media (min-width: 821px) { .stage-on > .scene > .section:not(.hero) { padding-top: 6.6rem; padding-bottom: 2.4rem; } }
+/* phones (Cata 29 Nov: the desktop transitions on phones too): the stage follows the screen as the URL bar
+   comes and goes, and each section fills its layer */
+@media (max-width: 820px) {
+  .stage-on { height: 100dvh; }
+  .stage-on > .scene > .section { min-height: 100%; }
+}
+
+/* Hero intro (Cata 29 Nov; home only, Base intro): on every load the header drops in from the top and the hero
+   text rises in, line after line, while the drawing draws itself. html.intro is set in <head> before the first
+   paint; without it (no JS, reduced motion) nothing here applies */
+@keyframes intro-drop { from { opacity: 0; transform: translateY(-140%) scale(0.96); } }
+@keyframes intro-rise { from { opacity: 0; transform: translateY(1.6rem); } }
+@keyframes intro-title { from { opacity: 0; transform: translateY(2.4rem); clip-path: inset(-20% -20% 100% -20%); } to { clip-path: inset(-20% -20% -20% -20%); } }
+html.intro .site-header .bar { animation: intro-drop 1100ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both; }
+html.intro .hero .copy > * { animation: intro-rise 1000ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(320ms + var(--n, 0) * 110ms); }
+html.intro .hero .copy > h1 { animation-name: intro-title; animation-duration: 1200ms; }
+html.intro .hero .copy > :nth-child(2) { --n: 1; }
+html.intro .hero .copy > :nth-child(3) { --n: 2.4; }
+html.intro .hero .copy > :nth-child(4) { --n: 3.4; }
+html.intro .hero .copy > :nth-child(5) { --n: 4.4; }

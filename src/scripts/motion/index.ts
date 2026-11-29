@@ -4,12 +4,14 @@
  * so a failed bundle leaves the complete, readable page.
  */
 import { ScrollTrigger, motionOK, isPhone } from './core';
-import { initSmooth, stopSmooth } from './smooth';
+import { stopSmooth } from './smooth';
 import { buildReveals, killReveals } from './reveal';
 import { buildDeck, killDeck } from './deck';
 import { buildDraws, killDraws } from './draw';
-import { buildStage, killStage } from './stage';
+import { buildStage, killStage, stagePaging } from './stage';
 import { buildPaging, killPaging } from './paging';
+import { initPager } from './pager';
+import { initSwipes } from './swipe';
 
 export function teardown() {
   killReveals(); killDeck(); killDraws(); killStage(); killPaging();
@@ -18,11 +20,12 @@ export function teardown() {
 export function build() {
   teardown();
   if (!motionOK()) { stopSmooth(); return; }
-  const q = new URLSearchParams(location.search);       // A5 lab switches: ?smooth=0, ?exit=0
-  const smooth = q.get('smooth') !== '0';
+  const q = new URLSearchParams(location.search);       // A5 lab switch: ?exit=0
   if (q.get('exit') === '0') document.querySelectorAll('[data-exit]').forEach((el) => el.removeAttribute('data-exit'));
-  // desktop: the wheel pages section by section (paging.ts, whole site); Lenis only smooths phones
-  if (smooth && isPhone()) initSmooth(); else stopSmooth();
+  // desktop: the wheel pages section by section (paging.ts, whole site). Phones: native scroll paged by
+  // pager.ts (popa), so Lenis is off everywhere now. The home stage runs on phones too (Cata 29 Nov: the
+  // same transitions between sections as on desktop)
+  stopSmooth();
   if (!isPhone()) buildDeck();
   buildStage();
   buildReveals();
@@ -33,8 +36,15 @@ export function build() {
   dispatchEvent(new Event('motion-ready'));   // the hero drawing waits for this (Hero.astro)
 }
 
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build, { once: true });
-else build();
+const boot = () => {
+  build();
+  // phones (popa): one swipe = the next section; card rows swipe sideways. Both watch the 820px query themselves.
+  // with the stage on, its scenes are layers in one pinned screen: the stage hands over its own stops
+  initPager('main > :not([data-stage]), [data-stage]:not(.stage-on) > .scene, .site-footer', stagePaging);
+  initSwipes();
+};
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+else boot();
 
 let w = innerWidth;
 addEventListener('resize', () => { if ((w > 820) !== (innerWidth > 820)) { w = innerWidth; build(); } });

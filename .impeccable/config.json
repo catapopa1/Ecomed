@@ -11,6 +11,15 @@
         ],
         "createdAt": "2026-11-24T12:20:44.677Z",
         "reason": "Claude: section overflow:hidden is intentional, it crops the decorative blobs and drawings that bleed past the edges; no tooltips or menus live inside"
+      },
+      {
+        "rule": "layout-transition",
+        "value": "*",
+        "files": [
+          "src/components/Header.astro"
+        ],
+        "createdAt": "2026-11-29T11:15:05.925Z",
+        "reason": "Claude: the phone menu shrinks its rows, fonts and footer when Servicii opens so it fits one screen (Cata asked for this, 29 Nov); runs once per tap on a small fixed menu"
       }
     ]
   }

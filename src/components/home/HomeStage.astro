@@ -74,14 +74,23 @@ const quotes = [
   <div class="scene" data-tx="blinds">
     <Section ground="light" seed={205}>
       <SectionHead eyebrow="Echipa noastră" title="Medici și terapeuți specializați" />
-      <div class="team">
-        {staff.map((p) => (
-          <div class="slot">
+      <!-- phones: a fanned deck; the top card is thrown sideways and tucks under the stack, the faces below
+           jump to a person (deck.ts in the script below). Desktop: the row of four -->
+      <div class="team" data-deck>
+        {staff.map((p, i) => (
+          <div class="slot" data-i={i}>
             <article class="person liquid" style={`--c:${p.c};--pos:${p.pos};--zoom:${p.zoom}`}>
-              <div class="ph"><Image src={p.img} alt={p.n} widths={[320, 560, 900, 1400]} sizes={`(max-width: 820px) calc(45vw * ${p.zoom}), calc(18rem * ${p.zoom})`} /></div>
+              <div class="ph"><Image src={p.img} alt={p.n} widths={[320, 560, 900, 1400]} sizes={`(max-width: 820px) 80vw, calc(18rem * ${p.zoom})`} draggable="false" /></div>
               <h3>{p.n}</h3><span class="bar" aria-hidden="true"></span><p>{p.r}</p>
             </article>
           </div>
+        ))}
+      </div>
+      <div class="pick" role="group" aria-label="Alegeți o persoană">
+        {staff.map((p, i) => (
+          <button type="button" data-pick={i} aria-label={p.n} aria-pressed={i === 0 ? 'true' : 'false'} style={`--c:${p.c}`}>
+            <Image src={p.img} alt="" widths={[120]} sizes="3rem" />
+          </button>
         ))}
       </div>
       <div class="center"><Button variant="secondary" href="/despre-noi/" iconEnd="arrow">Despre noi</Button></div>
@@ -94,9 +103,17 @@ const quotes = [
       <SectionHead eyebrow="Recomandările noastre" title="Pe scurt, de la medicul de familie" />
       <div class="rec" data-rec>
         <div class="rec-wash" aria-hidden="true">{quotes.map((_, i) => <i style={`--c:${recColors[i]}`}></i>)}</div>
-        <div class="rec-cards">
-          {quotes.map((q, i) => <blockquote class="q" style={`--c:${recColors[i]}`}><span class="q-n">{i + 1} / {quotes.length}</span><p>„{q}”</p></blockquote>)}
+        <!-- phones: stories. Bars on top, plays by itself while the section is on screen; tap right = next,
+             left = back, hold = pause. Desktop: one card at a time riding the lines (stage.ts) -->
+        <div class="rec-cards" data-stories style={`--cc:${recColors[0]}`}>
+          <div class="prog" aria-hidden="true">{quotes.map(() => <i><b></b></i>)}</div>
+          {quotes.map((q, i) => {
+            const w = `„${q}”`.split(' ');
+            const fs = q.length <= 55 ? 2 : q.length <= 70 ? 1.8 : q.length <= 90 ? 1.62 : 1.5;   // shorter quotes, bigger type (phones)
+            return <blockquote class:list={['q', { on: i === 0 }]} style={`--c:${recColors[i]};--fs:${fs}rem`}><span class="q-n">{i + 1} / {quotes.length}</span><p>{w.map((x, j) => <><span class="w" style={`--w:${j}`}>{x}</span>{j < w.length - 1 && ' '}</>)}</p></blockquote>;
+          })}
         </div>
+        <p class="rec-hint" aria-hidden="true">Atingeți pentru următoarea · țineți apăsat pentru pauză</p>
         <button type="button" class="rec-skip" data-down="Treceți peste recomandări" data-up="Înapoi, peste recomandări">
           <span class="lbl">Treceți peste recomandări</span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -122,7 +139,7 @@ const quotes = [
           </div>
           <p class="note"><Icon name="calendar" size="1.2rem" stroke={1.8} />{site.hoursNote}</p>
           <div class="h-contact">
-            <a href={site.mapsHref}><Icon name="map-pin" size="1.25rem" stroke={1.8} /><span>{site.street}, {site.city}</span></a>
+            <a href={site.mapsHref}><Icon name="map-pin" size="1.25rem" stroke={1.8} /><span class="addr"><span>{site.street}</span><span class="city">{site.city}</span></span></a>
             <a href={site.phoneHref}><Icon name="phone" size="1.25rem" stroke={1.8} /><span>{site.phone}</span></a>
           </div>
         </div>
@@ -141,9 +158,117 @@ const quotes = [
   // the Google map loads quietly once the page is idle, so it is ready before anyone reaches it
   const loadMap = () => document.querySelectorAll<HTMLIFrameElement>('iframe[data-src]').forEach((f) => { f.src = f.dataset.src!; f.removeAttribute('data-src'); });
   addEventListener('load', () => setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(loadMap, { timeout: 4000 }) : loadMap()), 2500), { once: true });
+
+  const phone = matchMedia('(max-width: 820px)');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ── Echipa (phones): the deck. order[0] is the top card; a throw sends it under the stack ── */
+  document.querySelectorAll<HTMLElement>('[data-deck]').forEach((deck) => {
+    const slots = [...deck.querySelectorAll<HTMLElement>('.slot')];
+    const picks = [...deck.parentElement!.querySelectorAll<HTMLButtonElement>('[data-pick]')];
+    let order = slots.map((_, i) => i);
+    const lay = () => {
+      order.forEach((n, d) => { const el = slots[n]; el.style.setProperty('--d', String(d)); el.classList.toggle('top', d === 0); el.setAttribute('aria-hidden', String(d !== 0)); });
+      picks.forEach((b, i) => b.setAttribute('aria-pressed', String(i === order[0])));
+    };
+    const clear = () => slots.forEach((el) => { el.style.removeProperty('--d'); el.style.transform = ''; el.classList.remove('top', 'drag', 'fly'); el.removeAttribute('aria-hidden'); });
+    // the top card flies off the side it was thrown to, then slides in under the others
+    let busy = false;
+    const toss = (dir: number) => {
+      if (busy) return;
+      const el = slots[order[0]];
+      if (still) { order.push(order.shift()!); lay(); return; }
+      busy = true;
+      el.classList.remove('drag'); el.classList.add('fly');
+      el.style.transform = `translateX(${dir * 125}%) rotate(${dir * 16}deg)`;
+      setTimeout(() => {
+        order.push(order.shift()!);
+        el.classList.remove('fly'); el.style.transform = '';
+        lay(); busy = false;
+      }, 380);
+    };
+    // a face: that person comes to the top, the rest keep their turn
+    picks.forEach((b, i) => b.addEventListener('click', () => {
+      if (order[0] === i || busy) return;
+      const k = order.indexOf(i);
+      order = [...order.slice(k), ...order.slice(0, k)];
+      lay();
+    }));
+    // drag the top card sideways; a short or slow drag springs back
+    let x0 = 0, dx = 0, t0 = 0, id = -1;
+    deck.addEventListener('pointerdown', (e) => {
+      if (!phone.matches || busy) return;
+      const el = slots[order[0]];
+      if (!el.contains(e.target as Node)) return;
+      id = e.pointerId; x0 = e.clientX; dx = 0; t0 = performance.now();
+      el.classList.add('drag');
+    });
+    deck.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id) return;
+      dx = e.clientX - x0;
+      slots[order[0]].style.transform = `translateX(${dx}px) rotate(${dx * 0.05}deg)`;
+    });
+    const up = (e: PointerEvent) => {
+      if (e.pointerId !== id) return;
+      id = -1;
+      const el = slots[order[0]], v = Math.abs(dx) / Math.max(1, performance.now() - t0);
+      if (Math.abs(dx) > el.offsetWidth * 0.28 || (Math.abs(dx) > 30 && v > 0.5)) toss(Math.sign(dx));
+      else if (Math.abs(dx) < 6) { el.classList.remove('drag'); el.style.transform = ''; toss(1); }   // a tap: the next person
+      else { el.classList.remove('drag'); el.style.transform = ''; }
+    };
+    deck.addEventListener('pointerup', up);
+    deck.addEventListener('pointercancel', up);
+    const set = () => (phone.matches ? lay() : clear());
+    phone.addEventListener('change', set);
+    set();
+  });
+
+  /* ── Recomandări (phones): stories. Plays while its scene is on screen and the card is not held ── */
+  document.querySelectorAll<HTMLElement>('[data-stories]').forEach((box) => {
+    const qs = [...box.querySelectorAll<HTMLElement>('.q')];
+    const bars = [...box.querySelectorAll<HTMLElement>('.prog i')];
+    const scene = box.closest<HTMLElement>('.scene');
+    let on = 0, held = false;
+    const show = (n: number) => {
+      on = (n + qs.length) % qs.length;
+      qs.forEach((q, i) => q.classList.toggle('on', i === on));
+      bars.forEach((b, i) => { b.classList.toggle('done', i < on); b.classList.remove('now'); });
+      void bars[on].offsetWidth;              // restart the bar's fill
+      bars[on].classList.add('now');
+      box.style.setProperty('--cc', qs[on].style.getPropertyValue('--c'));
+    };
+    // on screen: the stage marks a scene 'settled' once its entrance is done; without the stage, in view
+    let inView = false;
+    new IntersectionObserver(([e]) => { inView = e.isIntersecting; play(); }, { threshold: 0.6 }).observe(box);
+    const play = () => {
+      const stageOn = !!box.closest('.stage-on');
+      const shown = stageOn ? !!scene?.classList.contains('settled') : inView;
+      box.classList.toggle('playing', phone.matches && !still && shown && !held && !document.hidden);
+    };
+    if (scene) new MutationObserver(play).observe(scene, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('visibilitychange', play);
+    bars.forEach((b) => b.querySelector('b')!.addEventListener('animationend', () => show(on + 1)));
+    // tap: left third = back, the rest = next; a hold pauses (and is not a tap)
+    let down = 0, holdT = 0, wasHold = false;
+    box.addEventListener('pointerdown', () => { down = performance.now(); wasHold = false; holdT = window.setTimeout(() => { held = true; wasHold = true; play(); }, 220); });
+    const release = () => { clearTimeout(holdT); if (held) { held = false; play(); } };
+    box.addEventListener('pointerup', release);
+    box.addEventListener('pointercancel', release);
+    box.addEventListener('pointerleave', release);
+    box.addEventListener('click', (e) => {
+      if (!phone.matches || wasHold || performance.now() - down > 400) return;
+      const r = box.getBoundingClientRect();
+      show(e.clientX - r.left < r.width / 3 ? on - 1 : on + 1);
+    });
+    phone.addEventListener('change', play);
+    show(0);
+    play();
+  });
 </script>
 
 <style>
+  /* the stories card's colour glides between quotes */
+  @property --cc { syntax: '<color>'; inherits: true; initial-value: #5E93D6; }
   .center { display: flex; justify-content: center; margin-top: 1.8rem; }
   .btns { gap: 0.8rem; flex-wrap: wrap; }
   h3 { margin: 0; font-size: var(--text-h3, 1.4rem); font-weight: 600; }
@@ -232,6 +357,7 @@ const quotes = [
   .h-time { font-size: 1.45rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   .hours .note { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin: 0; color: var(--ctx-muted); font-size: 1.1rem; }
   .h-contact { display: grid; justify-items: center; gap: 0.55rem; width: 100%; padding-top: 1rem; border-top: 1px solid rgb(22 36 61 / 0.12); }
+  .city::before { content: ', '; }
   .h-contact a { display: inline-flex; align-items: center; gap: 0.55rem; color: inherit; text-decoration: none; font-size: 1.1rem; font-weight: 500; }
   /* right: the live Google map */
   .map { position: relative; min-height: 24rem; border-radius: 1.6rem; overflow: hidden; color: inherit; text-decoration: none; padding: 0.5rem; }
@@ -245,11 +371,115 @@ const quotes = [
   .map-tag :global(.icon) { color: var(--color-orange); }
   @media (hover: hover) and (pointer: fine) { .map:hover .map-tag { background: var(--color-orange); color: var(--color-navy-900); } .map:hover .map-tag :global(.icon) { color: var(--color-navy-900); } .h-contact a:hover span { text-decoration: underline; } }
 
+  /* phone-only parts: the face picker under the deck, the stories bars and hint */
+  .pick, .prog, .rec-hint { display: none; }
+
+  /* ── phones (Cata 27 Nov 2026, popa-insolventa as the model): no stage, every section is one full screen
+     and a swipe glides to the next (scripts/motion/pager.ts); card rows swipe sideways (swipe.ts) ── */
   @media (max-width: 820px) {
-    .svc, .team, .visit { grid-template-columns: 1fr; }
-    .team { grid-template-columns: 1fr 1fr; }
-    .vg { width: 78vw; }
-    .q { padding: 1.6rem; }
-    .q p { font-size: 1.4rem; }
+    .scene > :global(.section:not(.hero)) {
+      min-height: 100svh; display: flex; flex-direction: column; justify-content: center;
+      padding-top: calc(5.4rem + env(safe-area-inset-top, 0px)); padding-bottom: calc(1.6rem + env(safe-area-inset-bottom, 0px));
+    }
+    .scene :global(.head .title.t-h1), .scene :global(.head .title.t-h2) { font-size: 1.85rem; line-height: 1.15; }
+    .center { margin-top: 1.2rem; }
+    .center.btns { flex-direction: column; align-items: stretch; gap: 0.55rem; }
+    .center.btns :global(.btn) { width: 100%; }
+
+    /* Servicii: three compact rows, the icon beside the text */
+    .svc { grid-template-columns: 1fr; gap: 0.75rem; margin-top: 1.4rem; }
+    .svc-card { display: grid; grid-template-columns: auto 1fr; align-items: center; text-align: left; column-gap: 1rem; row-gap: 0.2rem; padding: 1rem 1.1rem; border-radius: 1.3rem; }
+    .svc-ic { grid-row: span 2; width: 4rem; height: 4rem; }
+    .svc-ic :global(svg) { width: 2rem; height: 2rem; }
+    .svc-card h3 { font-size: 1.45rem; line-height: 1.15; }
+    .svc-card p { font-size: 1.12rem; line-height: 1.4; }
+    .extra { margin-top: 1.1rem; font-size: 0.95rem; text-wrap: balance; }
+
+    /* Echipa: a fanned deck (Cata 29 Nov: not like the recommendations). --d = depth in the stack, 0 = top;
+       the cards behind fan out to the right, smaller and turned; the thrown card's drag is set inline */
+    .team { display: grid; grid-template-columns: 1fr; justify-items: center; margin-top: 1rem; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+    .slot { grid-area: 1 / 1; width: min(74vw, 19.5rem); z-index: calc(10 - var(--d, 0));
+      transform: translateX(calc(var(--d, 0) * 1.1rem)) rotate(calc(var(--d, 0) * 3.5deg)) scale(calc(1 - var(--d, 0) * 0.05));
+      opacity: calc(1 - max(0, var(--d, 0) - 2) * 0.35);
+      transform-origin: 50% 110%; transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1), opacity 400ms; }
+    .slot.drag { transition: none; }
+    .slot.fly { transition: transform 420ms cubic-bezier(0.4, 0, 0.7, 0.4), opacity 300ms; }
+    .slot:not(.top) .person { pointer-events: none; }
+    .slot.top { cursor: grab; }
+    .person { padding: 0.7rem 0.7rem 1.1rem; gap: 0.45rem; --lg-fill: color-mix(in srgb, var(--c) 14%, white); }
+    .ph { aspect-ratio: auto; height: min(68vw, 31svh); }
+    .ph :global(img) { -webkit-user-drag: none; pointer-events: none; }
+    .person h3 { font-size: 1.3rem; }
+    .person p { font-size: 0.98rem; }
+    /* the faces: tap one and it comes to the top */
+    .pick { display: flex; justify-content: center; gap: 0.75rem; margin-top: 1.6rem; }
+    .pick button { all: unset; cursor: pointer; width: 3.1rem; height: 3.1rem; border-radius: 50%; overflow: hidden; flex: none;
+      box-shadow: 0 0 0 2px rgb(255 255 255 / 0.9), 0 0.4rem 0.9rem -0.4rem rgb(22 36 61 / 0.5); opacity: 0.6; filter: saturate(0.6);
+      transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 300ms, opacity 300ms, filter 300ms; -webkit-tap-highlight-color: transparent; }
+    .pick button :global(img) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; }
+    .pick button[aria-pressed='true'] { opacity: 1; filter: none; transform: translateY(-0.2rem) scale(1.12);
+      box-shadow: 0 0 0 2.5px white, 0 0 0 5px var(--c), 0 0.6rem 1.2rem -0.4rem var(--c); }
+    .pick button:focus-visible { outline: 2px solid var(--color-navy-900); outline-offset: 5px; }
+
+    /* Recomandări: stories. One card; bars on top fill while it plays; the card takes each quote's colour */
+    .rec { margin-top: 1.2rem; }
+    .rec-cards { position: relative; overflow: hidden; display: grid; max-width: none; min-height: 19rem; padding: 2.6rem 1.4rem 1.6rem; border-radius: 1.8rem;
+      background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--cc) 55%, transparent), transparent 70%), color-mix(in srgb, var(--cc) 22%, rgb(255 255 255 / 0.05));
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cc) 60%, transparent), 0 1.6rem 3rem -1.6rem color-mix(in srgb, var(--cc) 80%, black);
+      transition: --cc 700ms; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: pan-y; }
+    .rec-cards::before { content: '\201D'; position: absolute; right: 0.8rem; bottom: -5.2rem; font-size: 11rem; line-height: 1; font-weight: 700; color: var(--cc); opacity: 0.2; pointer-events: none; transition: color 700ms; }
+    .prog { display: flex; gap: 0.3rem; position: absolute; top: 1rem; left: 1.2rem; right: 1.2rem; }
+    .prog i { flex: 1; height: 3px; border-radius: 3px; background: rgb(255 255 255 / 0.25); overflow: hidden; }
+    .prog b { display: block; height: 100%; width: 100%; background: white; transform-origin: 0 50%; transform: scaleX(0); }
+    .prog i.done b { transform: scaleX(1); }
+    .prog i.now b { animation: story 7s linear forwards; animation-play-state: paused; }
+    .rec-cards.playing .prog i.now b { animation-play-state: running; }
+    @keyframes story { to { transform: scaleX(1); } }
+    .q { grid-area: 1 / 1; align-self: center; backface-visibility: visible; padding: 0; background: none; box-shadow: none; border-radius: 0; text-align: center;
+      visibility: hidden; transition: visibility 0s 450ms; }
+    .q.on { visibility: visible; transition: none; }
+    /* the old quote's number and words leave first, then the new ones come in (no two numbers at once) */
+    .q-n { margin-bottom: 0.7rem; opacity: 0; transform: translateY(0.5rem); transition: opacity 200ms, transform 200ms; }
+    .q.on .q-n { opacity: 1; transform: none; transition: opacity 400ms 320ms, transform 500ms cubic-bezier(0.22, 1, 0.36, 1) 320ms; }
+    .q p { font-size: var(--fs, 1.5rem); line-height: 1.28; text-wrap: balance; }
+    /* the words rise in one after another; the old quote's words sink away */
+    .w { display: inline-block; opacity: 0; transform: translateY(0.7em); filter: blur(4px);
+      transition: opacity 250ms, transform 250ms, filter 250ms; }
+    .q.on .w { opacity: 1; transform: none; filter: none; transition: opacity 500ms, transform 650ms cubic-bezier(0.22, 1, 0.36, 1), filter 500ms;
+      transition-delay: calc(380ms + var(--w) * 45ms); }
+    .rec-hint { display: block; margin: 0.7rem 0 0; text-align: center; font-size: 0.82rem; color: rgb(255 255 255 / 0.6); }
+    .rec-wash, .rec-skip { display: none; }
+
+    /* Program și locație: the hours card, then a short map */
+    .visit { grid-template-columns: 1fr; gap: 0.8rem; margin-top: 1.2rem; }
+    .hours { padding: 1.1rem 1rem; gap: 0.7rem; font-size: 1rem; }
+    .h-title { font-size: 1.35rem; }
+    .pulse { width: 10rem; height: 1.3rem; }
+    /* the two hours as full-width rows: icon, days, time on the right */
+    .h-rows { flex-direction: column; gap: 0.45rem; }
+    .h-rows p { flex-direction: row; gap: 0.7rem; padding: 0.55rem 0.9rem 0.55rem 0.55rem; text-align: left; border-radius: 1rem; }
+    .h-ic { width: 2.2rem; height: 2.2rem; margin: 0; flex: none; }
+    .h-rows strong { flex: 1; font-size: 0.98rem; line-height: 1.25; }
+    .h-rows .h-time { white-space: nowrap; }
+    .h-time { font-size: 1.15rem; }
+    .hours .note { font-size: 0.95rem; }
+    /* address and phone left-aligned under each other; the street on one line, the city under it */
+    .h-contact { justify-items: stretch; padding-top: 0.7rem; gap: 0.5rem; }
+    .h-contact a { align-items: flex-start; gap: 0.7rem; text-align: left; font-size: 1rem; line-height: 1.35; padding-left: 0.55rem; }
+    .h-contact :global(.icon) { flex: none; width: 2.2rem; margin-top: 0.05rem; }
+    .addr { display: grid; }
+    .city { font-weight: 400; color: var(--ctx-muted); }
+    .city::before { content: none; }
+    .map { min-height: 0; height: 9.5rem; padding: 0.35rem; }
+    .map iframe { min-height: 0; height: 100%; }
+  }
+  /* short phones: smaller section titles, the program card without its heartbeat line */
+  @media (max-width: 820px) and (max-height: 900px) {
+    .scene > :global(.section:not(.hero)) { padding-top: calc(4.9rem + env(safe-area-inset-top, 0px)); padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+    .scene :global(.head .title.t-h1), .scene :global(.head .title.t-h2) { font-size: 1.5rem; }
+    .scene :global(.head .eyebrow) { margin-bottom: 0.2rem; }
+    .pulse { display: none; }
+    .hours { gap: 0.5rem; padding: 0.9rem; }
+    .map { height: 8rem; }
   }
 </style>

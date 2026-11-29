@@ -126,7 +126,7 @@ const current = (href: string, panel?: boolean) =>
   <div class="m-foot m-i" style={`--i:${TOP.length + 1}`}>
     <Button variant="call" size="lg" class="m-call" />
     <ul class="soc m-soc" aria-label="Rețele sociale">
-      {site.socials.map((x) => <li><a class="soc-a" href={x.href} target="_blank" rel="noopener" aria-label={x.name}><Icon name={x.icon} size="1.25rem" stroke={1.9} /></a></li>)}
+      {site.socials.map((x) => <li><a class={`soc-a s-${x.icon}`} href={x.href} target="_blank" rel="noopener" aria-label={x.name}><Icon name={x.icon} size="1.5rem" stroke={1.9} /></a></li>)}
     </ul>
     <p class="m-hours">{site.hours.map((h) => <span>{h.days}: <b>{h.time}</b></span>)}</p>
   </div>
@@ -232,7 +232,8 @@ const current = (href: string, panel?: boolean) =>
     });
     const watch = () => {
       io?.disconnect(); under.clear();
-      const y = Math.round(header.querySelector('.bar')!.getBoundingClientRect().top + 24);
+      // the bar's resting place (its layout position: during the page intro it is still moving in from above)
+      const y = Math.round((header.querySelector<HTMLElement>('.bar')!.offsetTop) + 24);
       io = new IntersectionObserver((es) => {
         es.forEach((e) => (e.isIntersecting ? under.add(e.target as HTMLElement) : under.delete(e.target as HTMLElement)));
         pick();
@@ -559,16 +560,34 @@ const current = (href: string, panel?: boolean) =>
     transition-duration: var(--dur-dropdown); transition-timing-function: var(--ease-drop); }
   .mmenu:has(.m-subwrap[data-open]) > nav { padding-block: 0.6rem; }
   .mmenu:has(.m-subwrap[data-open]) .m-list { gap: 0.45rem; }
-  .mmenu:has(.m-subwrap[data-open]) .m-row a { min-height: 3.6rem; font-size: 1.6rem; }
+  .mmenu:has(.m-subwrap[data-open]) .m-row a { min-height: 3.4rem; font-size: 1.45rem; }
+  .mmenu:has(.m-subwrap[data-open]) .m-sub a { min-height: 2.5rem; font-size: 1.3rem; }
+  .mmenu:has(.m-subwrap[data-open]) .m-sub .ic { width: 1.9rem; height: 1.9rem; }
   .mmenu:has(.m-subwrap[data-open]) .m-ic { width: 2.6rem; height: 2.6rem; }
   .mmenu:has(.m-subwrap[data-open]) .m-chev { width: 2.8rem; height: 2.8rem; }
   @media (max-height: 760px) { .mmenu:has(.m-subwrap[data-open]) .m-hours { display: none; } }
+  @media (max-height: 700px) { .m-foot { gap: 0.8rem; } .m-foot :global(.m-call) { min-height: 3.8rem; } }
 
-  .m-foot { padding-top: 0.4rem; display: grid; gap: 0.9rem; justify-items: center; }
-  .m-foot :global(.m-call) { width: 100%; --lg-fill: linear-gradient(180deg, var(--color-orange-200), var(--color-orange) 55%); --lg-bright: 1; --lg-sat: 1; }
-  .m-soc .soc-a { background: rgb(255 255 255 / 0.1); color: var(--color-white); }
-  .m-hours { margin: 0; display: grid; text-align: center; font-size: var(--text-small); color: rgb(255 255 255 / 0.75); }
-  .m-hours b { font-weight: 500; color: var(--color-orange); }
+  /* bottom: a bigger call button, the socials in their own colours, the hours (Cata 29 Nov) */
+  .m-foot { padding-top: 0.4rem; display: grid; gap: 1.1rem; justify-items: center; }
+  .m-foot :global(.m-call) { width: 100%; min-height: 4.2rem; font-size: 1.4rem; --lg-fill: linear-gradient(180deg, var(--color-orange-200), var(--color-orange) 55%); --lg-bright: 1; --lg-sat: 1; }
+  .m-soc { gap: 1rem; }
+  .m-soc .soc-a { width: 3.7rem; height: 3.7rem; color: var(--color-white); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 0.6rem 1.3rem -0.6rem var(--sc, rgb(0 0 0 / 0.5)); }
+  .m-soc .s-facebook { background: #1877F2; --sc: #1877F2; }
+  .m-soc .s-instagram { background: radial-gradient(circle at 30% 107%, #FDF497 0%, #FD5949 45%, #D6249F 60%, #285AEB 90%); --sc: #D6249F; }
+  .m-soc .s-tiktok { background: #111; --sc: #25F4EE; box-shadow: inset 0 0 0 1.5px rgb(37 244 238 / 0.55), 0 0.6rem 1.3rem -0.6rem #FE2C55; }
+  .m-soc .s-tiktok :global(svg) { filter: drop-shadow(-1.5px -1px 0 #25F4EE) drop-shadow(1.5px 1px 0 #FE2C55); }
+  .m-hours { margin: 0; display: grid; gap: 0.15rem; text-align: center; font-size: 1.15rem; color: rgb(255 255 255 / 0.8); }
+  .m-hours b { font-weight: 600; color: var(--color-orange); }
+
+  /* with the services open the bottom shrinks too, at the same pace, and grows back on close */
+  .m-foot, .m-foot :global(.m-call), .m-soc, .m-soc .soc-a, .m-hours, .m-sub a, .m-sub .ic { transition-property: gap, min-height, font-size, width, height, padding;
+    transition-duration: var(--dur-dropdown); transition-timing-function: var(--ease-drop); }
+  .mmenu:has(.m-subwrap[data-open]) .m-foot { gap: 0.6rem; padding-top: 0.2rem; }
+  .mmenu:has(.m-subwrap[data-open]) .m-foot :global(.m-call) { min-height: 3.3rem; font-size: 1.15rem; }
+  .mmenu:has(.m-subwrap[data-open]) .m-soc { gap: 0.8rem; }
+  .mmenu:has(.m-subwrap[data-open]) .m-soc .soc-a { width: 2.9rem; height: 2.9rem; }
+  .mmenu:has(.m-subwrap[data-open]) .m-hours { font-size: 0.95rem; }
 
   @media (prefers-reduced-motion: reduce) {
     .ind, .panel { transition: none; animation: none; }

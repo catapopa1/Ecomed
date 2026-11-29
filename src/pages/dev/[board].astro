@@ -21,8 +21,8 @@ export function getStaticPaths() {
 const { board } = Astro.params;
 ---
 {board === 'og' ? <html lang="ro"><head><meta charset="utf-8" /><meta name="robots" content="noindex" /><title>OG</title></head><body><OgCard /></body></html> :
- board === 'd' ? <Base title="D · Home (dev)" noindex><HomeStage /></Base> :
- board === 'b' ? <Base title="B · Hero (dev)" noindex><Hero /><Section ground="navy" seed={102} class="tall"><p style="text-align:center">(restul paginii vine în pasul D)</p></Section></Base> :
+ board === 'd' ? <Base title="D · Home (dev)" noindex intro><HomeStage /></Base> :
+ board === 'b' ? <Base title="B · Hero (dev)" noindex intro><Hero /><Section ground="navy" seed={102} class="tall"><p style="text-align:center">(restul paginii vine în pasul D)</p></Section></Base> :
  board === 'c' ? <Base title="C · Ecomed (dev)" noindex><BoardC /></Base> : (
 <html lang="ro">
 <head>
