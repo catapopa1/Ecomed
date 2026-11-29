@@ -62,11 +62,11 @@ const cols = [[groups[0], groups[1]], [groups[2], groups[3], groups[4]], [groups
 
   <div class="vw-scroll" id="categorii" data-wall-scroll>
     <div class="vw-sticky" data-wall-lift>
-      <div class="vw-grid" data-wall>
+      <div class="vw-grid" data-wall data-sideways>
         {cols.map((col, c) => (
           <div class:list={['vw-col', c === 1 ? 'mid' : 'side']} data-col={c === 1 ? 'mid' : 'side'}>
             {col.map(({ g, i, n, img }) => (
-              <a class="vw-card" href={g.slug} data-g={i} aria-label={`${g.title}: ${plural(n)}`}>
+              <a class="vw-card" href={g.slug} data-g={i} data-title={g.title} data-count={plural(n)} aria-label={`${g.title}: ${plural(n)}`}>
                 <Image src={img} alt="" widths={[640, 900, 1200, 1800]} sizes="(min-width: 821px) 32vw, 90vw" quality={88} loading={i < 3 ? 'eager' : 'lazy'} />
                 <span class="vw-n">{pad(i + 1)}</span>
                 <span class="vw-open">{plural(n)} <Icon name="arrow" size="1rem" stroke={2.2} /></span>
@@ -75,6 +75,13 @@ const cols = [[groups[0], groups[1]], [groups[2], groups[3], groups[4]], [groups
           </div>
         ))}
       </div>
+    </div>
+    <!-- phones: the deck's caption, arrows and hint (shown once the script has made the pile) -->
+    <div class="vw-bar" data-deckbar>
+      <button type="button" class="vw-arw vw-prev" data-dprev aria-label="Categoria anterioară"><Icon name="arrow" size="1.15rem" stroke={2.2} /></button>
+      <p class="vw-bt" aria-live="polite"><span class="vw-bn"><b data-bn>01</b> / 07</span><strong data-bt>{groups[0].g.title}</strong><span class="vw-bc" data-bc>{plural(groups[0].n)}</span></p>
+      <button type="button" class="vw-arw vw-next" data-dnext aria-label="Categoria următoare"><Icon name="arrow" size="1.15rem" stroke={2.2} /></button>
+      <p class="vw-hint">Glisați pentru următoarea · atingeți pentru vouchere</p>
     </div>
   </div>
 </Section>
@@ -120,6 +127,7 @@ const cols = [[groups[0], groups[1]], [groups[2], groups[3], groups[4]], [groups
       <div class="vv-set" data-set={g.id} hidden>
         {vouchers.map((v, k) => (
           <figure class="vv-c" data-k={k} data-title={v.title} data-sub={v.sub}>
+            <figcaption class="vv-band" aria-hidden="true"><b>{k + 1}</b><span>{v.title}<i>{v.sub}</i></span></figcaption>
             <img src={v.src} srcset={`${v.src} 1200w, ${v.src2} 1800w`} sizes="(min-width: 821px) 50vw, 90vw" alt={`${v.title}, ${v.sub}`} width="1200" height="670" loading="lazy" decoding="async" draggable="false" />
           </figure>
         ))}
@@ -157,6 +165,120 @@ const cols = [[groups[0], groups[1]], [groups[2], groups[3], groups[4]], [groups
     if (!d.done) scrollTo({ top: y, behavior: still.matches ? 'auto' : 'smooth' });
   });
 
+  /* ═══ phones: the 7 designs as a pile (Cata 29 Nov: a new gallery for the groups) ═══
+     The front design lies on top, the next three peek out above it, each a little smaller and turned. Swipe it left
+     (or the right arrow) and it is thrown off the pile and goes to the bottom; swipe right (or the left arrow) and the
+     previous one comes back from the left onto the top. A tap on the top design opens its group (the viewer). */
+  const phone = matchMedia('(max-width: 820px)');
+  const scrollBox = document.querySelector<HTMLElement>('[data-wall-scroll]');
+  let justDragged = false;
+  if (wall && scrollBox) {
+    const deck = [...wall.querySelectorAll<HTMLElement>('.vw-card')];
+    const N = deck.length;
+    const bar = scrollBox.querySelector<HTMLElement>('[data-deckbar]')!;
+    const txt = bar.querySelector<HTMLElement>('.vw-bt')!;
+    let top = 0, on = false, moving = false, swap = 0;
+    const TILT = [0, -3.2, 2.6, -1.8];
+    const depth = (i: number) => (i - top + N) % N;
+    const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
+    /** where a design sits at depth d of the pile */
+    const spot = (d: number) => ({
+      x: 0, y: -d * 0.7 * rem(), scale: 1 - d * 0.065, rotate: TILT[Math.min(d, 3)],
+      opacity: d <= 3 ? 1 : 0, zIndex: N - d, '--dim': Math.min(0.5, d * 0.16),
+    });
+    const caption = (now = false) => {
+      const c = deck[top];
+      const put = () => {
+        bar.querySelector('[data-bn]')!.textContent = String(top + 1).padStart(2, '0');
+        bar.querySelector('[data-bt]')!.textContent = c.dataset.title!;
+        bar.querySelector('[data-bc]')!.textContent = c.dataset.count!;
+        txt.classList.remove('out');
+      };
+      clearTimeout(swap);
+      if (now) put();
+      else { txt.classList.add('out'); swap = window.setTimeout(put, 200); }
+      deck.forEach((d, i) => { d.classList.toggle('top', i === top); d.tabIndex = i === top ? 0 : -1; d.setAttribute('aria-hidden', String(i !== top)); });
+    };
+    const lay = (dur = 0.55, skip?: HTMLElement) =>
+      deck.forEach((c, i) => {
+        if (c === skip) return;
+        const { zIndex, ...to } = spot(depth(i));
+        gsap.set(c, { zIndex });
+        gsap.to(c, { ...to, duration: still.matches ? 0 : dur, ease: 'power3.out', overwrite: 'auto' });
+      });
+
+    const next = (dir = -1) => {
+      if (moving) return;
+      moving = true;
+      const out = deck[top];
+      top = (top + 1) % N;
+      caption();
+      lay(0.6, out);
+      // thrown off the pile the way it was swiped, then tucked in at the bottom (hidden there)
+      gsap.to(out, { x: dir * innerWidth * 1.05, rotate: dir * 18, duration: still.matches ? 0 : 0.42, ease: 'power2.in', overwrite: 'auto',
+        onComplete: () => { gsap.set(out, { ...spot(N - 1) }); moving = false; } });
+    };
+    const prev = () => {
+      if (moving) return;
+      moving = true;
+      top = (top - 1 + N) % N;
+      const back = deck[top];
+      caption();
+      lay(0.6, back);
+      const { zIndex: _z, ...front } = spot(0);
+      gsap.set(back, { zIndex: N + 1 });
+      gsap.fromTo(back, { x: -innerWidth * 1.05, y: 0, scale: 1, rotate: -18, opacity: 1, '--dim': 0 },
+        { ...front, duration: still.matches ? 0 : 0.55, ease: 'power3.out', overwrite: 'auto',
+          onComplete: () => { gsap.set(back, { zIndex: N }); moving = false; } });
+    };
+
+    const build = () => {
+      if (on === phone.matches) return;
+      on = phone.matches;
+      scrollBox.classList.toggle('pile-on', on);
+      if (on) { deck.forEach((c, i) => gsap.set(c, spot(depth(i)))); caption(true); }
+      else deck.forEach((c) => { gsap.set(c, { clearProps: 'all' }); c.classList.remove('top'); c.removeAttribute('tabindex'); c.removeAttribute('aria-hidden'); });
+    };
+    build();
+    phone.addEventListener('change', build);
+    bar.querySelector('[data-dnext]')!.addEventListener('click', () => next(-1));
+    bar.querySelector('[data-dprev]')!.addEventListener('click', prev);
+
+    // the swipe: sideways only (an up/down swipe still pages the screen: pager.ts leaves [data-swipe] sideways moves alone)
+    let drag: { x: number; y: number; axis: '' | 'x' | 'y'; dx: number; t: number; v: number } | null = null;
+    wall.addEventListener('pointerdown', (e) => {
+      if (!on || moving || !(e.target as Element).closest('.vw-card.top')) return;
+      drag = { x: e.clientX, y: e.clientY, axis: '', dx: 0, t: performance.now(), v: 0 };
+    });
+    wall.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.axis) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        drag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+        if (drag.axis === 'x') wall.setPointerCapture(e.pointerId);
+      }
+      if (drag.axis !== 'x') return;
+      const now = performance.now();
+      drag.v = (dx - drag.dx) / Math.max(1, now - drag.t) * 1000; drag.t = now; drag.dx = dx;
+      gsap.set(deck[top], { x: dx, rotate: dx * 0.045 });
+    });
+    const release = () => {
+      if (!drag) return;
+      const d = drag; drag = null;
+      if (d.axis !== 'x') return;
+      justDragged = true; setTimeout(() => (justDragged = false), 60);
+      const far = Math.abs(d.dx) > 70 || Math.abs(d.v) > 500;
+      if (far && d.dx < 0) next(-1);
+      else if (far && d.dx > 0) prev();   // the dragged one goes back to second place under it
+      else gsap.to(deck[top], { x: 0, rotate: 0, duration: 0.5, ease: 'back.out(1.6)' });
+    };
+    wall.addEventListener('pointerup', release);
+    wall.addEventListener('pointercancel', release);
+    // a swipe is not a tap: the design under the finger is not opened
+    wall.addEventListener('click', (e) => { if (justDragged) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  }
+
   /* ═══ the viewer ═══ */
   const vv = document.querySelector<HTMLElement>('[data-viewer]');
   if (vv && wall) {
@@ -175,11 +297,15 @@ const cols = [[groups[0], groups[1]], [groups[2], groups[3], groups[4]], [groups
     let shown = -1, lastFocus: HTMLElement | null = null, byKey = false;
     let fly: HTMLImageElement | null = null;
 
+    /** where the front is: phones fly to the picture under the title row, desktop to the whole card */
+    const pic = (c: HTMLElement) => (phone.matches ? c.querySelector('img')! : c);
     const cardW = () => cards[0]?.offsetWidth ?? 600;
     /** the cards around the front one: to the sides, turned and pushed back */
     const render = () => {
       const w = cardW();
-      cards.forEach((c, i) => {
+      // phones (Cata: the home gallery's phone accordion): the open voucher is a whole front, the others thin bands
+      if (phone.matches) cards.forEach((c, i) => { c.style.transform = ''; c.style.zIndex = ''; c.style.opacity = ''; c.style.setProperty('--dim', '0'); c.classList.toggle('on', i === Math.round(st.pos)); });
+      else cards.forEach((c, i) => {
         const o = (i - st.pos) * st.spread, a = Math.abs(o), s = Math.sign(o);
         const x = s * (Math.min(a, 1) * 0.6 + Math.max(0, a - 1) * 0.26) * w;
         const z = -Math.min(a, 3.2) * 210;
@@ -201,7 +327,7 @@ const cols = [[groups[0], groups[1]], [groups[2], groups[3], groups[4]], [groups
     const to = (k: number, dur = 0.75) => {
       k = Math.max(0, Math.min(cards.length - 1, k));
       tw?.kill();
-      if (still.matches) { st.pos = k; render(); return; }
+      if (still.matches || phone.matches) { st.pos = k; render(); return; }   // phones: the bands' own CSS transition
       tw = gsap.to(st, { pos: k, duration: dur, ease: 'power3.out', onUpdate: render });
     };
 
@@ -218,15 +344,16 @@ const cols = [[groups[0], groups[1]], [groups[2], groups[3], groups[4]], [groups
       dots.innerHTML = cards.map((_, i) => `<button type="button" aria-label="Voucherul ${i + 1}" data-dot="${i}"></button>`).join('');
       st.pos = 0; st.spread = 0; shown = -1;
       vv.hidden = false;
+      vv.classList.add('snap');   // the accordion takes its open layout at once (it is measured for the flight)
       document.documentElement.classList.add('vv-open');
       render();
 
-      const done = () => { busy = false; vv.querySelector<HTMLElement>('[data-next]')?.focus({ preventScroll: true }); };
+      const done = () => { busy = false; vv.classList.remove('snap'); vv.querySelector<HTMLElement>('[data-next]')?.focus({ preventScroll: true }); };
       if (still.matches) { st.spread = 1; render(); gsap.set([back, ...ui], { opacity: 1 }); gsap.set(cards, { visibility: 'visible' }); done(); return; }
 
       // the group's design flies from its place in the wall to the front card's place
       const src = card.querySelector('img')!;
-      const a = card.getBoundingClientRect(), b = cards[0].getBoundingClientRect();
+      const a = card.getBoundingClientRect(), b = pic(cards[0]).getBoundingClientRect();
       fly = document.createElement('img');
       fly.className = 'vv-fly'; fly.src = src.currentSrc || src.src; fly.alt = '';
       Object.assign(fly.style, { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` });
@@ -235,6 +362,17 @@ const cols = [[groups[0], groups[1]], [groups[2], groups[3], groups[4]], [groups
       gsap.set(cards, { visibility: 'hidden' });
       gsap.set(ui, { opacity: 0, y: 18, filter: 'blur(10px)' });
       const tl = gsap.timeline({ onComplete: done });
+      if (phone.matches) {
+        // the design flies into the first voucher's place; the other bands slide in under it
+        tl.fromTo(back, { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'power2.out' }, 0)
+          .fromTo(fly, { x: a.left - b.left + (a.width - b.width) / 2, y: a.top - b.top + (a.height - b.height) / 2, scale: a.width / b.width, rotate: -2 },
+            { x: 0, y: 0, scale: 1, rotate: 0, duration: 0.8, ease: 'power3.inOut' }, 0)
+          .add(() => gsap.set(cards, { visibility: 'visible' }), 0.78)
+          .to(fly, { opacity: 0, duration: 0.35, ease: 'power1.out' }, 0.8)
+          .fromTo(cards.slice(1), { opacity: 0, y: -24 }, { opacity: 1, y: 0, duration: 0.55, ease: 'power3.out', stagger: 0.07, clearProps: 'transform,opacity' }, 0.8)
+          .to(ui, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.6, ease: 'power3.out', stagger: 0.1 }, 0.85);
+        return;
+      }
       tl.fromTo(back, { opacity: 0 }, { opacity: 1, duration: 0.6, ease: 'power2.out' }, 0)
         .fromTo(fly, { x: a.left - b.left + (a.width - b.width) / 2, y: a.top - b.top + (a.height - b.height) / 2, scale: a.width / b.width, rotateX: 18, rotate: -3 },
           { x: 0, y: 0, scale: 1, rotateX: 0, rotate: 0, duration: 0.95, ease: 'power3.inOut' }, 0)
@@ -260,13 +398,23 @@ const cols = [[groups[0], groups[1]], [groups[2], groups[3], groups[4]], [groups
       if (still.matches) { fin(); return; }
       const k = Math.round(st.pos);
       // the front voucher turns back into the group design and flies home
-      const b = cards[k].getBoundingClientRect(), a = card.getBoundingClientRect();
+      const b = pic(cards[k]).getBoundingClientRect(), a = card.getBoundingClientRect();
       if (!fly) { fly = document.createElement('img'); fly.className = 'vv-fly'; fly.alt = ''; vv.appendChild(fly); }
       const src = card.querySelector('img')!;
       fly.src = src.currentSrc || src.src;
       Object.assign(fly.style, { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` });
       gsap.set(fly, { x: 0, y: 0, scale: 1, rotateX: 0, rotate: 0, opacity: 0 });
       const tl = gsap.timeline({ onComplete: fin });
+      if (phone.matches) {
+        const rest = cards.filter((_, i) => i !== k);
+        tl.to(ui, { opacity: 0, y: 12, filter: 'blur(8px)', duration: 0.3, ease: 'power2.in', stagger: 0.04 }, 0)
+          .to(rest, { opacity: 0, y: 16, duration: 0.3, ease: 'power2.in', stagger: 0.03 }, 0)
+          .set(fly, { opacity: 1 }, 0.3)
+          .add(() => gsap.set(cards, { visibility: 'hidden' }), 0.32)
+          .to(fly, { x: a.left - b.left + (a.width - b.width) / 2, y: a.top - b.top + (a.height - b.height) / 2, scale: a.width / b.width, duration: 0.75, ease: 'power3.inOut' }, 0.32)
+          .to(back, { opacity: 0, duration: 0.5, ease: 'power2.inOut' }, 0.55);
+        return;
+      }
       tl.to(ui, { opacity: 0, y: 12, filter: 'blur(8px)', duration: 0.35, ease: 'power2.in', stagger: 0.04 }, 0)
         .to(st, { pos: k, spread: 0, duration: 0.6, ease: 'power3.inOut', onUpdate: render }, 0)
         .to(fly, { opacity: 1, duration: 0.3, ease: 'power1.out' }, 0.38)
@@ -314,7 +462,11 @@ const cols = [[groups[0], groups[1]], [groups[2], groups[3], groups[4]], [groups
       wheelSum += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
       if (Math.abs(wheelSum) > 24) { stepped = true; to(Math.round(st.pos) + Math.sign(wheelSum)); }
     }, { passive: false });
-    vv.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+    vv.addEventListener('touchmove', (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
+    // the phone pager listens on the window: the page under the viewer never moves
+    vv.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+    vv.addEventListener('touchend', (e) => e.stopPropagation(), { passive: true });
+    vv.addEventListener('touchcancel', (e) => e.stopPropagation(), { passive: true });
 
     // drag or swipe: the gallery follows the pointer, then lands on the nearest voucher (thrown: the next one)
     let drag: { x: number; p: number; t: number; v: number; moved: boolean } | null = null;
@@ -325,9 +477,12 @@ const cols = [[groups[0], groups[1]], [groups[2], groups[3], groups[4]], [groups
       ring.setPointerCapture(e.pointerId);
       ring.classList.add('grab');
     });
+    let dy0 = 0;
+    ring.addEventListener('pointerdown', (e) => { dy0 = e.clientY; }, true);
     ring.addEventListener('pointermove', (e) => {
       if (!drag) return;
       const dx = e.clientX - drag.x;
+      if (phone.matches) { if (Math.abs(dx) > 8 || Math.abs(e.clientY - dy0) > 8) drag.moved = true; return; }
       if (Math.abs(dx) > 4) drag.moved = true;
       const w = cardW() * 0.6;
       let p = drag.p - dx / w;
@@ -349,6 +504,12 @@ const cols = [[groups[0], groups[1]], [groups[2], groups[3], groups[4]], [groups
         else to(Math.round(st.pos));
         return;
       }
+      if (phone.matches) {
+        // a swipe up or left: the next voucher; down or right: the previous one
+        const dx = e.clientX - d.x, dy = e.clientY - dy0, m = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+        to(Math.round(st.pos) + (m < 0 ? 1 : -1));
+        return;
+      }
       const thrown = Math.abs(d.v) > 1.2 ? Math.sign(d.v) : 0;
       to(thrown > 0 ? Math.floor(st.pos) + 1 : thrown < 0 ? Math.ceil(st.pos) - 1 : Math.round(st.pos), 0.6);
     };
@@ -366,6 +527,8 @@ const cols = [[groups[0], groups[1]], [groups[2], groups[3], groups[4]], [groups
   .vw-head > :nth-child(2) { --n: 1; } .vw-head > :nth-child(3) { --n: 2; } .vw-head > :nth-child(4) { --n: 3; }
   @keyframes vw-wall { from { opacity: 0; translate: 0 6rem; } }
   :global(html.intro) .vw-sticky { animation: vw-wall 1400ms cubic-bezier(0.22, 1, 0.36, 1) 900ms both; }
+  /* phones: the pile's caption and arrows come in after it (they showed before it) */
+  :global(html.intro) .vw-bar { animation: vw-blur 1000ms cubic-bezier(0.22, 1, 0.36, 1) 1450ms both; }
 
   :global(.vw-sec.section) { padding-top: 8.4rem; padding-bottom: 0; }
   .vw-head { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; text-align: center; max-width: var(--container-page); margin: 0 auto; }
@@ -490,21 +653,124 @@ const cols = [[groups[0], groups[1]], [groups[2], groups[3], groups[4]], [groups
     color: var(--color-navy-900); background: var(--color-orange); box-shadow: var(--shadow-btn); transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), background 300ms ease; }
   .vv-go:hover { background: var(--color-orange-600); transform: translateY(-2px); }
 
-  /* phones: a first pass (Cata: desktop first) — two columns, no tilt; the viewer fits the width */
+  .vw-bar, .vv-band { display: none; }
+
+  /* ═══ phones (Cata 29 Nov): every scene one screen. The groups as a pile you swipe; a group opens as the home
+     gallery's phone accordion of its vouchers ═══ */
   @media (max-width: 820px) {
-    :global(.vw-sec.section) { padding-top: 6.6rem; }
-    h1 { font-size: 2.4rem; }
-    .vw-scroll { margin-top: 2rem; padding-bottom: 3rem; }
+    :global(.vw-sec.section) { padding-top: calc(5.6rem + env(safe-area-inset-top, 0px)); padding-bottom: 3rem; }
+    :global(.stage-on > .scene > .vw-sec.section) { height: 100vh; height: 100svh; min-height: 0; box-sizing: border-box; align-content: center;
+      padding-bottom: calc(1.2rem + env(safe-area-inset-bottom, 0px)); }
+    .chip { display: none; }
+    h1 { margin-top: 0; font-size: min(2.3rem, 9.4vw); line-height: 1.1; }
+    .lead { margin-top: 0.7rem; font-size: 1.04rem; line-height: 1.45; }
+    .vw-scroll { margin-top: 2rem; padding-bottom: 0; }
     .vw-grid { grid-template-columns: 1fr; gap: 1rem; }
     .vw-col { gap: 1rem; }
-    .vv-set { width: min(86vw, calc((100svh - 27rem) * 1800 / 1004)); }
-    .vv-t { font-size: 1.8rem; }
-    .vcta { grid-template-columns: 1fr; gap: 2rem; }
-    .vc-box { grid-template-columns: 1fr; }
-    .vc-fan { height: 16rem; }
+
+    /* the pile: all seven in one place, the next three peeking out above the top one */
+    .vw-scroll.pile-on { margin-top: 3.7rem; }
+    .pile-on .vw-grid { display: block; position: relative; width: min(100%, 24rem, calc((100svh - 25rem) * 1.79)); aspect-ratio: 1800 / 1005; margin: 0 auto;
+      touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+    .pile-on .vw-col { display: contents; }
+    .pile-on .vw-card { position: absolute; inset: 0; border-radius: 1.1rem; transform-origin: 50% 0%; transition: box-shadow 400ms ease; --dim: 0;
+      -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; box-shadow: 0 1.2rem 2.2rem -1.2rem rgb(22 36 61 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.7); }
+    .pile-on .vw-card::after { content: ''; position: absolute; inset: 0; background: var(--color-navy-900); opacity: var(--dim); pointer-events: none; }
+    .pile-on .vw-card:not(.top) { pointer-events: none; }
+    .pile-on .vw-card :global(img) { pointer-events: none; -webkit-user-drag: none; }
+    .pile-on .vw-card.top { box-shadow: 0 1.6rem 2.6rem -1.2rem rgb(22 36 61 / 0.7), 0 0 0 3px var(--color-orange); }
+    .pile-on .vw-card:hover, .pile-on .vw-card:focus-visible { transform: none; }
+    .pile-on .vw-n { top: 0.6rem; left: 0.6rem; min-width: 2.1rem; height: 2.1rem; font-size: 0.85rem; }
+    .pile-on .vw-open { right: 0.6rem; bottom: 0.6rem; padding: 0.45rem 0.85rem; font-size: 0.9rem; }
+    .pile-on .vw-card.top .vw-open { opacity: 1; translate: 0 0; }
+
+    /* under it: the round orange arrows (like the home gallery) either side of the group's name */
+    .pile-on .vw-bar { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.6rem; width: min(100%, 24rem); margin: 1.1rem auto 0; }
+    .vw-arw { all: unset; cursor: pointer; box-sizing: border-box; display: grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 50%;
+      background: var(--color-orange); color: var(--color-navy-900); -webkit-tap-highlight-color: transparent;
+      box-shadow: 0 0.6rem 1.4rem -0.4rem rgb(253 158 1 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.5); transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+    .vw-arw:active { transform: scale(0.9); }
+    .vw-arw:focus-visible { outline: 3px solid var(--color-navy-900); outline-offset: 2px; }
+    .vw-prev :global(svg) { rotate: 180deg; }
+    .vw-bt { margin: 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.1rem; min-width: 0; transition: opacity 200ms ease, translate 200ms ease; }
+    .vw-bt.out { opacity: 0; translate: 0 0.35rem; }
+    .vw-bn { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; color: var(--ctx-muted); }
+    .vw-bn b { color: var(--color-sky-ink); }
+    .vw-bt strong { font-size: 1.15rem; line-height: 1.2; font-weight: 700; color: var(--color-navy-900); text-wrap: balance; }
+    .vw-bc { font-size: 0.9rem; color: var(--ctx-muted); }
+    .vw-hint { grid-column: 1 / -1; margin: 0.4rem 0 0; text-align: center; font-size: 0.82rem; color: var(--ctx-muted); }
+    /* the call button is in the header; the jump has nothing to jump to here */
+    .vw-head .btns { display: none; }
+
+    /* the call: the four facts as a 2 × 2 box, no fan (it is the same screen as the pile, one swipe later) */
+    :global(.vcta-sec.section) { padding-top: calc(5.6rem + env(safe-area-inset-top, 0px)); padding-bottom: calc(1.2rem + env(safe-area-inset-bottom, 0px)); }
+    .vcta { grid-template-columns: 1fr; gap: 0; }
+    .vc-fan { display: none; }
+    .vc-eb { font-size: 0.78rem; }
+    .vcta h2 { margin-top: 0.5rem; font-size: min(2.2rem, 9vw); line-height: 1.12; }
+    .vc-lead { margin-top: 0.6rem; font-size: 1rem; line-height: 1.45; }
+    /* Cata: one fact per row, the icon on the left and its title and line beside it */
+    .vc-box { grid-template-columns: 1fr; margin-top: 1.2rem; padding: 0.5rem; gap: 0.4rem; border-radius: 1.3rem; }
+    .vc-box li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.85rem; row-gap: 0.1rem; align-items: center;
+      padding: 0.65rem 0.9rem 0.65rem 0.7rem; border-radius: 0.95rem; text-align: left; }
+    .vc-h { display: contents; }
+    .vc-ic { grid-row: 1 / 3; width: 2.4rem; height: 2.4rem; box-shadow: 0 0.4rem 1rem -0.5rem rgb(253 158 1 / 0.8), 0 0 0 0.28rem rgb(253 158 1 / 0.18); }
+    .vc-ic :global(svg) { width: 1.15rem; height: 1.15rem; }
+    .vc-box strong { font-size: 1rem; line-height: 1.25; }
+    .vc-d { align-items: flex-start; gap: 0; font-size: 0.86rem; line-height: 1.38; }
+    .vc-btns { flex-direction: column; align-self: stretch; gap: 0.5rem; margin-top: 1.2rem; }
+    .vc-btns :global(.btn) { width: 100%; justify-content: center; }
+
+    /* the viewer: the group's vouchers as the home gallery's phone accordion */
+    .vv { padding: calc(1.2rem + env(safe-area-inset-top, 0px)) 1.2rem calc(1.2rem + env(safe-area-inset-bottom, 0px)); }
+    .vv-x { top: calc(0.9rem + env(safe-area-inset-top, 0px)); right: 0.9rem; width: 2.9rem; height: 2.9rem; }
+    .vv-top { padding: 0.3rem 3.2rem 1rem; }
+    .vv-eb { font-size: 0.7rem; letter-spacing: 0.08em; }
+    /* deeper navy and smaller glows: the big desktop ones turned the small screen brown */
+    .vv-back { background: radial-gradient(70% 40% at 50% 112%, rgb(253 158 1 / 0.3), transparent 70%), radial-gradient(120% 90% at 50% 40%, rgb(42 71 116 / 0.94), rgb(22 36 61 / 0.98)); }
+    .vv-back::before { width: 20rem; height: 16rem; left: -8rem; top: -6rem; background: rgb(253 158 1 / 0.22); filter: blur(3.5rem); }
+    .vv-back::after { width: 16rem; height: 14rem; right: -7rem; top: 45%; background: rgb(242 140 0 / 0.16); filter: blur(3.5rem); }
+    .vv-t { font-size: min(1.75rem, 7.4vw); line-height: 1.15; text-wrap: balance; }
+    .vv-ring { perspective: none; cursor: default; align-content: center; }
+    .vv-set { width: min(100%, 26rem); aspect-ratio: auto; display: flex; flex-direction: column; gap: 0.4rem; transform-style: flat; container-type: inline-size; }
+    .vv-c { --ts: 0.2; --tw: calc(100cqw * var(--ts)); --bh: calc(var(--tw) * 1004 / 1800 + 0.7rem); position: relative; inset: auto; flex: 0 0 var(--bh); border-radius: 0.9rem; background: var(--color-navy-700); backface-visibility: visible; will-change: auto;
+      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); transition: flex-basis 900ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 600ms ease, box-shadow 400ms ease; }
+    /* open (Cata): its title row stays on top and the picture sits under it */
+    .vv-c.on { flex-basis: calc(var(--bh) + 100cqw * 1004 / 1800); border-radius: 1.1rem; box-shadow: 0 1.6rem 2.6rem -1.4rem rgb(0 0 0 / 0.7), 0 0 0 2px var(--color-orange); }
+    .vv-c::after { display: none; }
+    /* closed: the voucher as a small thumbnail at the band's right end (Cata: a preview of each); open: it grows into the whole front */
+    .vv-c img { position: absolute; top: 0; left: 0; width: 100%; height: auto; aspect-ratio: 1800 / 1004; transform-origin: 100% 0;
+      transform: translate(-0.35rem, 0.35rem) scale(var(--ts)); border-radius: calc(0.5rem / var(--ts)); box-shadow: 0 0 0 calc(1px / var(--ts)) rgb(255 255 255 / 0.25);
+      transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 600ms ease; }
+    .vv-c.on img { transform: translateY(var(--bh)); border-radius: 0; box-shadow: none; }
+    /* a closed band is a peek at its own voucher (Cata: a preview of each): the middle strip of the front, where its
+       title is, fading in from under the navy label on the left */
+    .vv-band { position: absolute; inset: 0 0 auto; height: var(--bh); box-sizing: border-box; z-index: 1; display: flex; align-items: center; gap: 0.6rem; padding: 0 calc(var(--tw) + 1rem) 0 0.55rem; color: white; transition: opacity 400ms ease; }
+    .vv-band b { flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--color-orange); color: var(--color-navy-900); font-size: 0.85rem; }
+    .vv-band span { min-width: 0; display: flex; flex-direction: column; font-size: 0.9rem; line-height: 1.15; font-weight: 600; }
+    .vv-band span, .vv-band i { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .vv-band i { font-style: normal; font-weight: 400; font-size: 0.78rem; color: var(--color-orange-200); }
+    .vv-c.on .vv-band { padding-right: 0.8rem; }
+    .snap .vv-c, .snap .vv-c img, .snap .vv-band { transition: none; }
+    .vv-c.on .vv-band { pointer-events: none; }
+    .vv-bottom { padding-top: 1rem; gap: 0.8rem; width: 100%; }
+    /* the title is on the open voucher now (its tag): the caption under stays only for screen readers */
+    .vv-cap { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .vv-nav { display: none; }
+    .vv-go { width: min(100%, 26rem); justify-content: center; box-sizing: border-box; padding: 0.85rem 1.2rem; font-size: 1.02rem; }
+  }
+  /* shorter phones (SE, 667 high): no lead lines, a tighter pile and thinner bands */
+  @media (max-width: 820px) and (max-height: 740px) {
+    .lead, .vc-lead, .vw-hint { display: none; }
+    .vw-scroll.pile-on { margin-top: 3.6rem; }
+    .vv-c { --ts: 0.17; }
+    .vv-band b { width: 1.5rem; height: 1.5rem; font-size: 0.78rem; }
+  }
+  @media (max-width: 820px) and (prefers-reduced-motion: reduce) {
+    .vv-c, .vv-c img, .vv-band, .vw-bt { transition: none; }
   }
   @media (prefers-reduced-motion: reduce) {
-    :global(html.intro) .vw-head > *, :global(html.intro) .vw-sticky { animation: none; }
+    :global(html.intro) .vw-head > *, :global(html.intro) .vw-sticky, :global(html.intro) .vw-bar { animation: none; }
     .vv-back::before, .vv-back::after, .vc-f { animation: none; }
   }
 </style>

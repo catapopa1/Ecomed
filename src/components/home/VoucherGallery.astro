@@ -80,8 +80,15 @@ const plural = (n: number) => (n === 1 ? '1 voucher' : `${n} vouchere`);
     items.forEach((li, i) => {
       li.addEventListener('pointerenter', () => { if (fine.matches) open(i); });
       li.addEventListener('focusin', () => { open(i); arrows(); });
-      // touch: the first tap opens the card, the second follows the link
-      li.querySelector('a')!.addEventListener('click', (e) => { if (i !== on) { e.preventDefault(); open(i); arrows(); } });
+      // touch: the first tap opens the card, the second follows the link. The tap focuses the card (and so opens it)
+      // before its click arrives, so what counts is which card was open when the finger went down (Cata 29 Nov)
+      let wasOn = false;
+      li.addEventListener('pointerdown', () => { wasOn = i === on; });
+      li.querySelector('a')!.addEventListener('click', (e) => {
+        const byPointer = e.detail !== 0;   // Enter on a focused card has no click count: it follows the link
+        if (byPointer ? !wasOn : i !== on) { e.preventDefault(); open(i); arrows(); }
+        wasOn = false;
+      });
     });
   });
 </script>

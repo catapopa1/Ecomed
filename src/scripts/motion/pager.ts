@@ -171,7 +171,7 @@ export function initPager(selector: string, stage: () => { stops: number[]; rang
   // a card row, a map, or something wider than its box that scrolls sideways (a table)
   const sideways = (t: EventTarget | null) => {
     if (!(t instanceof Element)) return false;
-    if (t.closest('[data-swipe], [data-team], .map')) return true;
+    if (t.closest('[data-swipe], [data-team], [data-sideways], .map')) return true;   // [data-sideways]: a row with its own swipe (the vouchere pile)
     for (let el: Element | null = t; el && el !== document.body; el = el.parentElement) {
       if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
     }

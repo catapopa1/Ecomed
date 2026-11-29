@@ -365,6 +365,17 @@ export function buildStage(root: ParentNode = document) {
       .fromTo(fs, { borderRadius: '2.8rem 2.8rem 0 0', boxShadow: '0 -2.4rem 4rem -1rem rgb(0 0 0 / 0.45)' }, { borderRadius: '0rem 0rem 0 0', boxShadow: '0 0 0 0 rgb(0 0 0 / 0)' }, 0)
       .fromTo(fi, { y: '9rem', opacity: 0.25 }, { y: 0, opacity: 1 }, 0)
       .fromTo(last, { scale: 1, borderRadius: '0rem', filter: 'brightness(1)' }, { scale: 0.86, borderRadius: '2.4rem', filter: 'brightness(0.5)' }, 0);
+    // phones: the swipe glides there in under a second, so anything tied to the scroll is over before it is seen;
+    // once the footer has arrived its parts come up one by one on their own clock (Cata: "add animation on footer entry")
+    if (innerWidth <= 820) {
+      const parts = [...fi.querySelectorAll<HTMLElement>('.fp-main > *, .fp-bot')];
+      if (parts.length) {
+        const play = gsap.fromTo(parts, { y: '2.4rem', opacity: 0, filter: 'blur(6px)' },
+          { y: 0, opacity: 1, filter: 'blur(0px)', duration: 0.8, ease: 'power3.out', stagger: 0.08, paused: true });
+        footIn = ScrollTrigger.create({ trigger: foot, start: 'top 30%', animation: play,
+          onEnter: () => play.timeScale(1).play(), onLeaveBack: () => play.timeScale(1.8).reverse(), toggleActions: 'none none none none' });
+      }
+    }
     footST = ScrollTrigger.create({ trigger: foot, start: 'top bottom', end: 'top top', scrub: 0.14, animation: ft });
   }
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__stage = () => ({ stops: tStops, extra: scenes.map((c) => body(c).offsetHeight - vh) });
@@ -379,17 +390,24 @@ export function stagePaging(): { stops: number[]; range: [number, number]; free:
 }
 
 let jump: ((e: MouseEvent) => void) | null = null;
-let footST: ScrollTrigger | null = null;
+let footST: ScrollTrigger | null = null, footIn: ScrollTrigger | null = null;
 export function killStage() {
   tStops = []; tFree = []; tWalls = [];
   if (footST) { footST.animation?.revert(); footST.kill(); footST = null; }
+  if (footIn) { footIn.animation?.revert(); footIn.kill(); footIn = null; }
   if (jump) document.removeEventListener('click', jump); jump = null;
   document.querySelectorAll('.rec-lines').forEach((x) => x.remove());
   st?.kill(); st = null;
   tlMade?.revert(); tlMade = null;
   document.querySelectorAll<HTMLElement>('[data-stage]').forEach((s) => {
     s.classList.remove('stage-on');
-    s.querySelectorAll<HTMLElement>('[data-wall], [data-wall-lift], [data-wall-head], [data-col]').forEach((w) => gsap.set(w, { clearProps: 'all' }));
+    // only a wall the stage animated (desktop): clearing an untouched one makes GSAP read the CSS intro's `translate`
+    // and write it back as an inline transform that stays (phones: the pile sat 6rem low)
+    s.querySelectorAll<HTMLElement>('[data-wall][data-end]').forEach((wall) => {
+      delete wall.dataset.end;
+      const sc = wall.closest('.scene') ?? s;
+      [wall, wall.closest('[data-wall-lift]'), sc.querySelector('[data-wall-head]'), ...wall.querySelectorAll('[data-col]')].forEach((w) => w && gsap.set(w, { clearProps: 'all' }));
+    });
     s.querySelectorAll<HTMLElement>(':scope > .scene').forEach((c) => { c.style.zIndex = ''; (c.firstElementChild as HTMLElement).style.height = ''; gsap.set([c, c.firstElementChild, c.querySelector('.section-inner')], { clearProps: 'all' }); });
   });
 }
