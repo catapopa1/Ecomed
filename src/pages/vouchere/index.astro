@@ -1,0 +1,23 @@
+---
+/**
+ * /vouchere/ (E14, Cata 29 Nov 2026): the 7 voucher groups as a wall that rises from flat as you scroll
+ * (the 21st.dev "Animated Gallery" by YoucefBnm, ported to GSAP). A group opens in the middle of the screen
+ * as its own gallery of voucher fronts (titles only) with a link to the group page, where the details live.
+ * CollectionPage + ItemList of the group pages. No breadcrumb.
+ */
+import Base from '../../layouts/Base.astro';
+import VoucherWall from '../../components/vouchere/VoucherWall.astro';
+import { webPage, SITE_URL } from '../../data/schema';
+import { GROUPS } from '../../data/vouchers';
+
+const title = 'Vouchere cadou Oradea | Clinica Ecomed';
+const description = 'Vouchere Ecomed din Oradea pentru dumneavoastră sau cadou: pachete pentru corp și față, piele, picioare, durere, recuperare și fiziokinetoterapie la domiciliu.';
+const page = { ...webPage('/vouchere/', title, description), '@type': 'CollectionPage' };
+const list = {
+  '@type': 'ItemList',
+  itemListElement: GROUPS.map((g, i) => ({ '@type': 'ListItem', position: i + 1, name: g.title, url: new URL(g.slug, SITE_URL).href })),
+};
+---
+<Base intro title={title} description={description} schema={[page, list]}>
+  <VoucherWall />
+</Base>

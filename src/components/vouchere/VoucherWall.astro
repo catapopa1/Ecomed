@@ -1,0 +1,510 @@
+---
+/**
+ * /vouchere/ (Cata 29 Nov 2026).
+ *  - The wall: the 7 group designs in three columns (2 · 3 · 2). Port of the 21st.dev "Animated Gallery"
+ *    (YoucefBnm, Systaliko UI, MIT): a pinned screen in which the wall starts lying back (rotateX 75°), stands up
+ *    over the first half of the scroll, then settles (scale) while the outer columns and the middle one drift
+ *    in opposite directions. Their values, re-timed so it all finishes while the screen is still pinned.
+ *    Rule kept: nothing is scaled above 1 (the wall is laid out 1.2× big and shrinks to its size).
+ *  - The viewer: pressing a group flies its design to the middle of the screen, then that group's voucher fronts
+ *    fan out of it as a gallery you drag, swipe, scroll or step with the arrows; titles only (no details: those are
+ *    on the group page, linked under it). Esc, ×, or a click outside sends it back into the wall.
+ * No JS: every wall card is a plain link to its group page; the viewer never shows.
+ */
+import { Image, getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Section from '../Section.astro';
+import SectionHead from '../ui/SectionHead.astro';
+import Button from '../ui/Button.astro';
+import Icon from '../ui/Icon.astro';
+import { GROUPS, vouchersIn } from '../../data/vouchers';
+import { site } from '../../data/site';
+
+const groupFiles = import.meta.glob<{ default: ImageMetadata }>('../../assets/grupe/grupa-*.jpg', { eager: true });
+const voucherFiles = import.meta.glob<{ default: ImageMetadata }>('../../assets/vouchere/voucher-*-fata.jpg', { eager: true });
+const groupImg = (id: string) => groupFiles[`../../assets/grupe/grupa-${id}.jpg`]?.default;
+const frontImg = (id: string) => voucherFiles[`../../assets/vouchere/voucher-${id.toLowerCase().replace('.', '-')}-fata.jpg`]?.default;
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const plural = (n: number) => (n === 1 ? '1 voucher' : `${n} vouchere`);
+
+const groups = await Promise.all(GROUPS.map(async (g, i) => {
+  const vs = vouchersIn(g.id);
+  return {
+    g, i, n: vs.length, img: groupImg(g.id)!,
+    vouchers: await Promise.all(vs.map(async (v) => ({
+      title: v.title, sub: v.subtitle,
+      // the front voucher shows up to ~770px wide: 1200 for 1x screens, the full 1800 for retina
+      src: (await getImage({ src: frontImg(v.id)!, width: 1200, format: 'webp', quality: 90 })).src,
+      src2: (await getImage({ src: frontImg(v.id)!, width: 1800, format: 'webp', quality: 90 })).src,
+    }))),
+  };
+}));
+// 2 · 3 · 2: the middle column holds the middle three groups
+/** the call's three fanned designs: face, VIP (gold), body */
+const fan: ImageMetadata[] = [groups[1].img, groups[6].img, groups[0].img];
+const cols = [[groups[0], groups[1]], [groups[2], groups[3], groups[4]], [groups[5], groups[6]]];
+---
+<!-- one stage like home and servicii (stage.ts): the wall rises as a stretch of it, the call comes in with the iris,
+     the footer rises over the stage when it lets go (data-stage-footer) -->
+<div data-stage data-stage-footer class="vw-stage">
+<div class="scene">
+<Section ground="light" seed={401} class="vw-sec" aria-labelledby="vw-h1">
+  <div class="vw-head" data-wall-head>
+    <p class="chip liquid"><Icon name="gift" size="1rem" stroke={2} /> Vouchere cadou · Oradea</p>
+    <h1 id="vw-h1">Vouchere pentru dumneavoastră <span class="accent">sau cadou</span></h1>
+    <p class="lead">Șapte categorii de pachete, de la îngrijirea corpului și a feței până la recuperare la domiciliu. Alegeți o categorie și vedeți voucherele ei.</p>
+    <div class="btns">
+      <Button variant="primary" size="lg" href="#categorii" iconEnd="chevron-down" class="vw-jump">Alegeți o categorie</Button>
+      <Button variant="call" size="lg" />
+    </div>
+  </div>
+
+  <div class="vw-scroll" id="categorii" data-wall-scroll>
+    <div class="vw-sticky" data-wall-lift>
+      <div class="vw-grid" data-wall>
+        {cols.map((col, c) => (
+          <div class:list={['vw-col', c === 1 ? 'mid' : 'side']} data-col={c === 1 ? 'mid' : 'side'}>
+            {col.map(({ g, i, n, img }) => (
+              <a class="vw-card" href={g.slug} data-g={i} aria-label={`${g.title}: ${plural(n)}`}>
+                <Image src={img} alt="" widths={[640, 900, 1200, 1800]} sizes="(min-width: 821px) 32vw, 90vw" quality={88} loading={i < 3 ? 'eager' : 'lazy'} />
+                <span class="vw-n">{pad(i + 1)}</span>
+                <span class="vw-open">{plural(n)} <Icon name="arrow" size="1rem" stroke={2.2} /></span>
+              </a>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+</Section>
+
+</div>
+
+<!-- the call: navy like the footer under it; the facts in a glass box, three group designs fanned out beside it -->
+<div class="scene" data-tx="iris">
+<Section ground="navy" seed={402} class="vcta-sec" aria-labelledby="h-vcta">
+  <div class="vcta">
+    <div class="vc-txt">
+      <p class="vc-eb">Vă ajutăm să alegeți</p>
+      <h2 id="h-vcta">Nu știți ce voucher <span class="vc-acc">să alegeți?</span></h2>
+      <p class="vc-lead">Sunați-ne și vă recomandăm pachetul potrivit, pentru dumneavoastră sau pentru cineva drag.</p>
+      <ul class="vc-box liquid" role="list">
+        <li><span class="vc-h"><span class="vc-ic"><Icon name="gift" size="1.2rem" stroke={1.9} /></span><strong>Perfect pentru cadou</strong></span><span class="vc-d">Sau pentru dumneavoastră. Îl puteți oferi oricui doriți.</span></li>
+        <li><span class="vc-h"><span class="vc-ic"><Icon name="calendar" size="1.2rem" stroke={1.9} /></span><strong>Valabil 12 luni</strong></span><span class="vc-d">Ședințele se fac pe bază de programare.</span></li>
+        <li><span class="vc-h"><span class="vc-ic"><Icon name="sparkles" size="1.2rem" stroke={1.9} /></span><strong>Ofertă de Crăciun</strong></span><span class="vc-d">Până pe 7 ianuarie 2027: o ședință cadou sau 20% reducere, după pachet.</span></li>
+        <li><span class="vc-h"><span class="vc-ic"><Icon name="clock" size="1.2rem" stroke={1.9} /></span><strong>Program</strong></span><span class="vc-d">{site.hours.map((h) => <em>{h.days}: <span class="vc-nw">{h.time}</span></em>)}</span></li>
+      </ul>
+      <div class="btns vc-btns"><Button variant="call" size="lg" /><Button variant="secondary" size="lg" href="/contact/" iconEnd="arrow">Contact</Button></div>
+    </div>
+    <div class="vc-fan" aria-hidden="true">
+      {fan.map((img, k) => (
+        <div class={`vc-f vc-f${k}`}><Image src={img} alt="" widths={[600, 900, 1200]} sizes="30vw" loading="lazy" /></div>
+      ))}
+    </div>
+  </div>
+</Section>
+</div>
+</div>
+
+<!-- the viewer: one set of fronts per group; the script shows the chosen one -->
+<div class="vv" data-viewer hidden role="dialog" aria-modal="true" aria-labelledby="vv-t">
+  <div class="vv-back" data-close></div>
+  <button type="button" class="vv-x liquid" data-close aria-label="Închideți"><Icon name="x" size="1.5rem" stroke={2} /></button>
+  <div class="vv-top">
+    <p class="vv-eb" data-eb></p>
+    <h2 class="vv-t" id="vv-t" data-title></h2>
+  </div>
+  <div class="vv-ring" data-ring>
+    {groups.map(({ g, vouchers }) => (
+      <div class="vv-set" data-set={g.id} hidden>
+        {vouchers.map((v, k) => (
+          <figure class="vv-c" data-k={k} data-title={v.title} data-sub={v.sub}>
+            <img src={v.src} srcset={`${v.src} 1200w, ${v.src2} 1800w`} sizes="(min-width: 821px) 50vw, 90vw" alt={`${v.title}, ${v.sub}`} width="1200" height="670" loading="lazy" decoding="async" draggable="false" />
+          </figure>
+        ))}
+      </div>
+    ))}
+  </div>
+  <div class="vv-bottom">
+    <p class="vv-cap" aria-live="polite"><strong data-cap-t></strong><span data-cap-s></span></p>
+    <div class="vv-nav">
+      <button type="button" class="vv-arr liquid" data-prev aria-label="Voucherul anterior"><Icon name="arrow" size="1.3rem" stroke={2.2} /></button>
+      <span class="vv-dots" data-dots></span>
+      <button type="button" class="vv-arr liquid" data-next aria-label="Voucherul următor"><Icon name="arrow" size="1.3rem" stroke={2.2} /></button>
+    </div>
+    <a class="vv-go" data-go href="/vouchere/">Vedeți detaliile și prețurile <Icon name="arrow" size="1.2rem" stroke={2.2} /></a>
+  </div>
+  {groups.map(({ g, i, n }) => <template data-meta={g.id} data-i={i} data-slug={g.slug} data-title={g.title} data-n={n}></template>)}
+</div>
+
+<script>
+  import { gsap } from '../../scripts/motion/core';
+  import { stagePaging } from '../../scripts/motion/stage';
+
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* ═══ the wall: its scroll animation is a stretch of the page's stage (stage.ts, wallSegment) ═══ */
+  const wall = document.querySelector<HTMLElement>('[data-wall]');
+
+  // "Alegeți o categorie": glide to the settled wall (its end in the stage), else to the list
+  document.querySelector<HTMLAnchorElement>('.vw-jump')?.addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation();   // not the stage's own #link jump (that goes to the scene's start)
+    const end = stagePaging()?.walls[0];
+    const y = end ?? (document.getElementById('categorii')!.getBoundingClientRect().top + scrollY - 90);
+    const d = { y, done: false };
+    dispatchEvent(new CustomEvent('page-to', { detail: d }));
+    if (!d.done) scrollTo({ top: y, behavior: still.matches ? 'auto' : 'smooth' });
+  });
+
+  /* ═══ the viewer ═══ */
+  const vv = document.querySelector<HTMLElement>('[data-viewer]');
+  if (vv && wall) {
+    const back = vv.querySelector<HTMLElement>('.vv-back')!;
+    const ring = vv.querySelector<HTMLElement>('[data-ring]')!;
+    const ui = [...vv.querySelectorAll<HTMLElement>('.vv-x, .vv-top, .vv-bottom')];
+    const capT = vv.querySelector<HTMLElement>('[data-cap-t]')!, capS = vv.querySelector<HTMLElement>('[data-cap-s]')!;
+    const dots = vv.querySelector<HTMLElement>('[data-dots]')!;
+    const go = vv.querySelector<HTMLAnchorElement>('[data-go]')!;
+    const meta = Object.fromEntries([...vv.querySelectorAll<HTMLTemplateElement>('template[data-meta]')].map((t) => [t.dataset.i!, t.dataset]));
+    const ids = [...vv.querySelectorAll<HTMLElement>('[data-set]')].map((s) => s.dataset.set!);
+
+    let open = false, busy = false, from: HTMLElement | null = null, set: HTMLElement | null = null;
+    let cards: HTMLElement[] = [];
+    const st = { pos: 0, spread: 0 };   // pos: which card is in front (fractional while dragging); spread: 0 stacked → 1 fanned
+    let shown = -1, lastFocus: HTMLElement | null = null, byKey = false;
+    let fly: HTMLImageElement | null = null;
+
+    const cardW = () => cards[0]?.offsetWidth ?? 600;
+    /** the cards around the front one: to the sides, turned and pushed back */
+    const render = () => {
+      const w = cardW();
+      cards.forEach((c, i) => {
+        const o = (i - st.pos) * st.spread, a = Math.abs(o), s = Math.sign(o);
+        const x = s * (Math.min(a, 1) * 0.6 + Math.max(0, a - 1) * 0.26) * w;
+        const z = -Math.min(a, 3.2) * 210;
+        const ry = -s * Math.min(a, 1) * 34 - s * Math.max(0, Math.min(a - 1, 2)) * 6;
+        c.style.transform = `translate3d(${x.toFixed(1)}px,0,${z.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg)`;
+        c.style.zIndex = String(100 - Math.round(a * 10));
+        c.style.setProperty('--dim', Math.min(0.55, a * 0.32).toFixed(3));
+        c.style.opacity = a > 2.6 ? String(Math.max(0, 3.4 - a) / 0.8) : i === Math.round(st.pos) ? '1' : String(Math.min(1, st.spread * 1.4));
+      });
+      const k = Math.max(0, Math.min(cards.length - 1, Math.round(st.pos)));
+      if (k !== shown && cards[k]) {
+        shown = k;
+        capT.textContent = cards[k].dataset.title!; capS.textContent = cards[k].dataset.sub!;
+        [...dots.children].forEach((d, i) => d.classList.toggle('on', i === k));
+        cards.forEach((c, i) => c.setAttribute('aria-hidden', String(i !== k)));
+      }
+    };
+    let tw: gsap.core.Tween | null = null;
+    const to = (k: number, dur = 0.75) => {
+      k = Math.max(0, Math.min(cards.length - 1, k));
+      tw?.kill();
+      if (still.matches) { st.pos = k; render(); return; }
+      tw = gsap.to(st, { pos: k, duration: dur, ease: 'power3.out', onUpdate: render });
+    };
+
+    const show = (card: HTMLElement) => {
+      if (open || busy) return;
+      const gi = card.dataset.g!, m = meta[gi];
+      open = busy = true; from = card; lastFocus = document.activeElement as HTMLElement;
+      vv.querySelectorAll<HTMLElement>('[data-set]').forEach((s) => (s.hidden = s.dataset.set !== ids[+gi]));
+      set = vv.querySelector<HTMLElement>(`[data-set="${ids[+gi]}"]`);
+      cards = [...set!.querySelectorAll<HTMLElement>('.vv-c')];
+      vv.querySelector<HTMLElement>('[data-eb]')!.textContent = `Categoria ${String(+gi + 1).padStart(2, '0')} din 7 · ${m.n === '1' ? '1 voucher' : `${m.n} vouchere`}`;
+      vv.querySelector<HTMLElement>('[data-title]')!.textContent = m.title!;
+      go.href = m.slug!;
+      dots.innerHTML = cards.map((_, i) => `<button type="button" aria-label="Voucherul ${i + 1}" data-dot="${i}"></button>`).join('');
+      st.pos = 0; st.spread = 0; shown = -1;
+      vv.hidden = false;
+      document.documentElement.classList.add('vv-open');
+      render();
+
+      const done = () => { busy = false; vv.querySelector<HTMLElement>('[data-next]')?.focus({ preventScroll: true }); };
+      if (still.matches) { st.spread = 1; render(); gsap.set([back, ...ui], { opacity: 1 }); gsap.set(cards, { visibility: 'visible' }); done(); return; }
+
+      // the group's design flies from its place in the wall to the front card's place
+      const src = card.querySelector('img')!;
+      const a = card.getBoundingClientRect(), b = cards[0].getBoundingClientRect();
+      fly = document.createElement('img');
+      fly.className = 'vv-fly'; fly.src = src.currentSrc || src.src; fly.alt = '';
+      Object.assign(fly.style, { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` });
+      vv.appendChild(fly);
+      card.classList.add('away');
+      gsap.set(cards, { visibility: 'hidden' });
+      gsap.set(ui, { opacity: 0, y: 18, filter: 'blur(10px)' });
+      const tl = gsap.timeline({ onComplete: done });
+      tl.fromTo(back, { opacity: 0 }, { opacity: 1, duration: 0.6, ease: 'power2.out' }, 0)
+        .fromTo(fly, { x: a.left - b.left + (a.width - b.width) / 2, y: a.top - b.top + (a.height - b.height) / 2, scale: a.width / b.width, rotateX: 18, rotate: -3 },
+          { x: 0, y: 0, scale: 1, rotateX: 0, rotate: 0, duration: 0.95, ease: 'power3.inOut' }, 0)
+        // the vouchers come out from behind it and fan out; the design fades into the first one
+        .add(() => gsap.set(cards, { visibility: 'visible' }), 0.85)
+        .fromTo(st, { spread: 0 }, { spread: 1, duration: 1.05, ease: 'power3.out', onUpdate: render }, 0.85)
+        .to(fly, { opacity: 0, duration: 0.45, ease: 'power1.out' }, 0.95)
+        .to(ui, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, ease: 'power3.out', stagger: 0.12 }, 1.05);
+    };
+
+    const hide = () => {
+      if (!open || busy) return;
+      busy = true; tw?.kill();
+      const card = from!;
+      const fin = () => {
+        vv.hidden = true; card.classList.remove('away'); fly?.remove(); fly = null;
+        document.documentElement.classList.remove('vv-open');
+        gsap.set([back, ...ui, ...cards], { clearProps: 'all' });
+        open = busy = false;
+        if (byKey) (lastFocus ?? card).focus({ preventScroll: true });
+        else (document.activeElement as HTMLElement | null)?.blur();
+      };
+      if (still.matches) { fin(); return; }
+      const k = Math.round(st.pos);
+      // the front voucher turns back into the group design and flies home
+      const b = cards[k].getBoundingClientRect(), a = card.getBoundingClientRect();
+      if (!fly) { fly = document.createElement('img'); fly.className = 'vv-fly'; fly.alt = ''; vv.appendChild(fly); }
+      const src = card.querySelector('img')!;
+      fly.src = src.currentSrc || src.src;
+      Object.assign(fly.style, { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` });
+      gsap.set(fly, { x: 0, y: 0, scale: 1, rotateX: 0, rotate: 0, opacity: 0 });
+      const tl = gsap.timeline({ onComplete: fin });
+      tl.to(ui, { opacity: 0, y: 12, filter: 'blur(8px)', duration: 0.35, ease: 'power2.in', stagger: 0.04 }, 0)
+        .to(st, { pos: k, spread: 0, duration: 0.6, ease: 'power3.inOut', onUpdate: render }, 0)
+        .to(fly, { opacity: 1, duration: 0.3, ease: 'power1.out' }, 0.38)
+        .add(() => gsap.set(cards, { visibility: 'hidden' }), 0.68)
+        .to(fly, { x: a.left - b.left + (a.width - b.width) / 2, y: a.top - b.top + (a.height - b.height) / 2, scale: a.width / b.width, duration: 0.85, ease: 'power3.inOut' }, 0.62)
+        .to(back, { opacity: 0, duration: 0.6, ease: 'power2.inOut' }, 0.8);
+    };
+
+    wall.addEventListener('click', (e) => {
+      const card = (e.target as Element).closest<HTMLElement>('.vw-card');
+      if (!card || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      byKey = e.detail === 0;   // a click from Enter has no click count
+      show(card);
+    });
+    vv.querySelectorAll('[data-close]').forEach((x) => x.addEventListener('click', hide));
+    vv.querySelector('[data-prev]')!.addEventListener('click', () => to(Math.round(st.pos) - 1));
+    vv.querySelector('[data-next]')!.addEventListener('click', () => to(Math.round(st.pos) + 1));
+    dots.addEventListener('click', (e) => { const d = (e.target as HTMLElement).closest<HTMLElement>('[data-dot]'); if (d) to(+d.dataset.dot!); });
+
+    // keys: arrows step, Esc closes, Tab stays inside; nothing reaches the page's own paging
+    vv.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); hide(); return; }
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); to(Math.round(st.pos) + 1); return; }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); to(Math.round(st.pos) - 1); return; }
+      if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); to(e.key === 'Home' ? 0 : cards.length - 1); return; }
+      if (e.key === ' ') { if (!(e.target as Element).closest('button, a')) e.preventDefault(); return; }
+      if (e.key === 'Tab') {
+        const f = [...vv.querySelectorAll<HTMLElement>('button, a[href]')].filter((x) => x.offsetParent !== null);
+        const i = f.indexOf(document.activeElement as HTMLElement);
+        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+      }
+    });
+
+    // wheel or trackpad: one gesture = one voucher (the page underneath never scrolls)
+    let wheelAt = 0, wheelSum = 0, stepped = false;
+    vv.addEventListener('wheel', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (busy) return;
+      const now = performance.now();
+      if (now - wheelAt > 220) { wheelSum = 0; stepped = false; }
+      wheelAt = now;
+      if (stepped) return;
+      wheelSum += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (Math.abs(wheelSum) > 24) { stepped = true; to(Math.round(st.pos) + Math.sign(wheelSum)); }
+    }, { passive: false });
+    vv.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+
+    // drag or swipe: the gallery follows the pointer, then lands on the nearest voucher (thrown: the next one)
+    let drag: { x: number; p: number; t: number; v: number; moved: boolean } | null = null;
+    ring.addEventListener('pointerdown', (e) => {
+      if (busy || !(e.target as Element).closest('.vv-c')) return;
+      tw?.kill();
+      drag = { x: e.clientX, p: st.pos, t: performance.now(), v: 0, moved: false };
+      ring.setPointerCapture(e.pointerId);
+      ring.classList.add('grab');
+    });
+    ring.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x;
+      if (Math.abs(dx) > 4) drag.moved = true;
+      const w = cardW() * 0.6;
+      let p = drag.p - dx / w;
+      const max = cards.length - 1;
+      if (p < 0) p = p * 0.35; else if (p > max) p = max + (p - max) * 0.35;   // a soft edge
+      const now = performance.now();
+      drag.v = (p - st.pos) / Math.max(1, now - drag.t) * 1000; drag.t = now;
+      st.pos = p; render();
+    });
+    const release = (e: PointerEvent) => {
+      if (!drag) return;
+      const d = drag; drag = null;
+      ring.classList.remove('grab');
+      if (ring.hasPointerCapture(e.pointerId)) ring.releasePointerCapture(e.pointerId);
+      if (!d.moved) {
+        // a tap on a side voucher brings it to the front
+        const c = (document.elementFromPoint(e.clientX, e.clientY) as Element | null)?.closest<HTMLElement>('.vv-c');
+        if (c && c.dataset.k !== undefined) to(+c.dataset.k);
+        else to(Math.round(st.pos));
+        return;
+      }
+      const thrown = Math.abs(d.v) > 1.2 ? Math.sign(d.v) : 0;
+      to(thrown > 0 ? Math.floor(st.pos) + 1 : thrown < 0 ? Math.ceil(st.pos) - 1 : Math.round(st.pos), 0.6);
+    };
+    ring.addEventListener('pointerup', release);
+    ring.addEventListener('pointercancel', release);
+
+    addEventListener('resize', () => { if (open) render(); });
+  }
+</script>
+
+<style>
+  /* ═══ head ═══ */
+  @keyframes vw-blur { from { opacity: 0; filter: blur(10px); translate: 0 1rem; } }
+  :global(html.intro) .vw-head > * { animation: vw-blur 1000ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(400ms + var(--n, 0) * 200ms); }
+  .vw-head > :nth-child(2) { --n: 1; } .vw-head > :nth-child(3) { --n: 2; } .vw-head > :nth-child(4) { --n: 3; }
+  @keyframes vw-wall { from { opacity: 0; translate: 0 6rem; } }
+  :global(html.intro) .vw-sticky { animation: vw-wall 1400ms cubic-bezier(0.22, 1, 0.36, 1) 900ms both; }
+
+  :global(.vw-sec.section) { padding-top: 8.4rem; padding-bottom: 0; }
+  .vw-head { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; text-align: center; max-width: var(--container-page); margin: 0 auto; }
+  .chip { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0; padding: 0.5rem 1rem; border-radius: var(--radius-pill);
+    font-size: var(--text-small); font-weight: var(--font-weight-medium); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ctx-eyebrow); --lg-fill: rgb(255 255 255 / 0.5); }
+  .chip :global(svg) { color: var(--color-sky-ink); }
+  h1 { margin: 1.3rem 0 0; max-width: 50rem; font-size: var(--text-display); line-height: var(--text-display--line-height); letter-spacing: var(--text-display--letter-spacing); font-weight: 700; color: var(--color-navy-900); text-wrap: balance; }
+  .accent { color: var(--color-sky-ink); }
+  .lead { margin: 1.2rem 0 0; max-width: 38rem; font-size: var(--text-lead); line-height: var(--text-lead--line-height); color: var(--ctx-muted); text-wrap: balance; }
+  .btns { display: flex; flex-wrap: wrap; gap: 0.9rem; justify-content: center; margin-top: 2rem; }
+
+  /* ═══ the wall ═══ */
+  /* no stage (no JS, reduced motion): a plain grid under the title. Desktop stage: a full-screen layer behind the title */
+  .vw-scroll { margin-top: 3.5rem; padding-bottom: 6rem; }
+  .vw-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.7rem; align-items: center; max-width: 72rem; margin: 0 auto; }
+  @media (min-width: 821px) {
+    /* the title at the top (stage sections centre their content by default); the wall layer covers the whole section */
+    :global(.stage-on > .scene > .vw-sec.section) { height: 100vh; height: 100svh; box-sizing: border-box; padding-top: 8.4rem; align-content: start; }
+    :global(.stage-on .vw-sec > .section-inner) { position: static; }
+    /* full bleed (the 1.2× wall is wider than the content box): the clip is the screen's edge */
+    :global(.stage-on) .vw-scroll { position: absolute; inset: 0; z-index: 1;
+      margin: 0; padding: 0; perspective: 1000px; perspective-origin: center top; }
+    :global(.stage-on) .vw-sticky { position: absolute; inset: 0; overflow: hidden; perspective: 1000px; perspective-origin: center top; }
+    /* laid out 1.2× big (it starts at 1.2 in the original) and shrunk to its size: never scaled above 1 */
+    :global(.stage-on) .vw-grid { position: absolute; left: 50%; top: calc(50% + 3.1rem); width: calc(min(100% - var(--gutter) * 2, 72rem) * 1.2); height: 120%; max-width: none;
+      margin: 0 0 0 calc(min(100% - var(--gutter) * 2, 72rem) * -0.6); translate: 0 -50%; box-sizing: border-box;
+      transform-origin: 50% 50%; transform-style: preserve-3d; will-change: transform; }
+    :global(.stage-on) .vw-col { will-change: transform; }
+  }
+  /* behind the last scene when it shrinks away under the footer */
+  .vw-stage { background: var(--color-navy-900); }
+  /* and behind the footer's rounded top corners while it rises */
+  :global(body:has(.vw-stage)) { background: var(--color-navy-900); }
+  .vw-col { display: flex; flex-direction: column; gap: 1.7rem; }
+  .vw-card { position: relative; display: block; aspect-ratio: 1800 / 1005; border-radius: 1.3rem; overflow: hidden; background: white; color: inherit; text-decoration: none;
+    box-shadow: 0 1.6rem 3rem -1.6rem rgb(22 36 61 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.7);
+    transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 400ms ease; }
+  .vw-card :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .vw-card.away { visibility: hidden; }
+  .vw-n { position: absolute; top: 0.9rem; left: 0.9rem; display: grid; place-items: center; min-width: 2.6rem; height: 2.6rem; padding: 0 0.6rem; border-radius: 999px;
+    font-size: 1rem; font-weight: 700; letter-spacing: 0.04em; color: var(--color-navy-900); background: rgb(255 255 255 / 0.82); backdrop-filter: blur(8px);
+    box-shadow: 0 0.4rem 1rem -0.5rem rgb(22 36 61 / 0.5); }
+  .vw-open { position: absolute; right: 0.9rem; bottom: 0.9rem; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.55rem 1rem; border-radius: 999px;
+    font-size: 1rem; font-weight: 600; color: var(--color-navy-900); background: var(--color-orange); box-shadow: var(--shadow-btn);
+    opacity: 0; translate: 0 0.6rem; transition: opacity 300ms ease, translate 400ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .vw-card:hover, .vw-card:focus-visible { transform: translateY(-0.5rem); box-shadow: 0 2.4rem 3.6rem -1.6rem rgb(22 36 61 / 0.6), 0 0 0 3px var(--color-orange); }
+  .vw-card:hover .vw-open, .vw-card:focus-visible .vw-open { opacity: 1; translate: 0 0; }
+
+  /* ═══ call ═══ */
+  /* navy like the footer under it (Cata): facts in a glass box, orange accents, three designs fanned out */
+  :global(.vcta-sec.section) { min-height: 100vh; min-height: 100svh; display: grid; align-content: center; padding-top: 7.5rem; padding-bottom: 4rem; }
+  .vcta { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); align-items: center; gap: 4rem; max-width: var(--container-page); margin: 0 auto; }
+  .vc-txt { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .vc-eb { margin: 0; font-size: var(--text-eyebrow); font-weight: 700; letter-spacing: var(--text-eyebrow--letter-spacing); text-transform: uppercase; color: var(--color-orange); }
+  .vcta h2 { margin: 0.7rem 0 0; font-size: var(--text-h1); line-height: var(--text-h1--line-height); letter-spacing: var(--text-h1--letter-spacing); font-weight: 700; color: white; text-wrap: balance; }
+  .vc-acc { color: var(--color-orange); }
+  .vc-lead { margin: 1rem 0 0; max-width: 34rem; font-size: var(--text-lead); line-height: var(--text-lead--line-height); color: var(--ctx-muted); }
+  .vc-box { list-style: none; margin: 1.8rem 0 0; padding: 1.3rem; border-radius: 1.6rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; width: 100%; box-sizing: border-box;
+    --lg-fill: rgb(255 255 255 / 0.07); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16), 0 2rem 3rem -2rem rgb(0 0 0 / 0.5); }
+  .vc-box li { display: flex; flex-direction: column; gap: 0.7rem; align-items: center; text-align: center; padding: 0.9rem; border-radius: 1.1rem; background: rgb(255 255 255 / 0.06); }
+  .vc-h { display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; }
+  .vc-d { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; font-size: 0.95rem; line-height: 1.45; color: var(--ctx-muted); }
+  .vc-box strong { font-size: 1.06rem; color: white; }
+  .vc-box em { font-style: normal; }
+  .vc-nw { white-space: nowrap; }
+  .vc-ic { flex: none; display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 50%; background: var(--color-orange); color: var(--color-navy-900);
+    box-shadow: 0 0.6rem 1.4rem -0.6rem rgb(253 158 1 / 0.8), 0 0 0 0.35rem rgb(253 158 1 / 0.18); }
+  .vc-btns { justify-content: center; margin-top: 1.8rem; }
+  .vc-fan { position: relative; height: 30rem; }
+  .vc-fan::before { content: ''; position: absolute; inset: 12% 6%; border-radius: 50%; background: radial-gradient(closest-side, rgb(253 158 1 / 0.55), transparent); filter: blur(2.5rem); }
+  .vc-f { position: absolute; width: 74%; aspect-ratio: 1800 / 1005; border-radius: 1.2rem; overflow: hidden; background: white;
+    box-shadow: 0 2.4rem 3.6rem -1.8rem rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.5); animation: vc-float 7s ease-in-out infinite alternate; }
+  .vc-f :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .vc-f0 { left: 0; top: 4%; rotate: -8deg; animation-delay: -2s; }
+  .vc-f1 { right: 0; top: 18%; rotate: 7deg; animation-delay: -4.5s; }
+  .vc-f2 { left: 13%; top: 40%; rotate: -1.5deg; z-index: 2; box-shadow: 0 2.8rem 4rem -1.8rem rgb(0 0 0 / 0.7), 0 0 0 3px var(--color-orange); }
+  @keyframes vc-float { to { translate: 0 -0.9rem; } }
+
+  /* ═══ the viewer ═══ */
+  .vv { position: fixed; inset: 0; z-index: 200; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; padding: 2.6rem 2rem 2.4rem;
+    color: var(--ink-on-dark, white); overscroll-behavior: contain; }
+  .vv[hidden] { display: none; }
+  /* navy with orange light (Cata: more orange): two warm glows that drift slowly behind the vouchers */
+  .vv-back { position: absolute; inset: 0; z-index: 0; overflow: hidden;
+    background:
+      radial-gradient(55% 45% at 50% 115%, rgb(253 158 1 / 0.35), transparent 70%),
+      radial-gradient(120% 90% at 50% 45%, rgb(42 71 116 / 0.84), rgb(22 36 61 / 0.95));
+    backdrop-filter: blur(14px) saturate(1.1); -webkit-backdrop-filter: blur(14px) saturate(1.1); }
+  .vv-back::before, .vv-back::after { content: ''; position: absolute; border-radius: 50%; filter: blur(5rem); pointer-events: none; mix-blend-mode: screen; }
+  .vv-back::before { width: 46rem; height: 34rem; left: -12rem; top: -10rem; background: rgb(253 158 1 / 0.3); animation: vv-glow 14s ease-in-out infinite alternate; }
+  .vv-back::after { width: 40rem; height: 30rem; right: -10rem; top: 30%; background: rgb(242 140 0 / 0.22); animation: vv-glow 17s ease-in-out -6s infinite alternate-reverse; }
+  @keyframes vv-glow { to { translate: 8rem 5rem; scale: 1.15; } }
+  .vv-x { position: absolute; top: 1.6rem; right: 1.8rem; z-index: 3; display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 50%; border: 0; cursor: pointer;
+    color: var(--color-navy-900); --lg-fill: rgb(255 255 255 / 0.85); transition: transform 300ms ease; }
+  .vv-x:hover { transform: rotate(90deg); }
+  .vv-top { position: relative; z-index: 2; text-align: center; padding-bottom: 2.2rem; }
+  .vv-eb { margin: 0; font-size: var(--text-eyebrow); font-weight: 700; letter-spacing: var(--text-eyebrow--letter-spacing); text-transform: uppercase; color: var(--color-orange-200); }
+  .vv-t { margin: 0.5rem 0 0; font-size: var(--text-h1); line-height: var(--text-h1--line-height); letter-spacing: var(--text-h1--letter-spacing); font-weight: 700; color: white; }
+  .vv-ring { position: relative; z-index: 1; width: 100%; align-self: stretch; display: grid; place-items: center; perspective: 1600px; touch-action: none; cursor: grab; user-select: none; }
+  .vv-ring.grab { cursor: grabbing; }
+  .vv-set { grid-area: 1 / 1; width: min(48rem, 56vw, calc((100svh - 27rem) * 1800 / 1004)); aspect-ratio: 1800 / 1004; position: relative; transform-style: preserve-3d; }
+  .vv-set[hidden] { display: none; }
+  .vv-c { position: absolute; inset: 0; margin: 0; border-radius: 1.3rem; overflow: hidden; background: white; --dim: 0;
+    box-shadow: 0 2.6rem 4rem -2rem rgb(0 0 0 / 0.65), 0 0 0 1px rgb(255 255 255 / 0.5); backface-visibility: hidden; will-change: transform, opacity; }
+  .vv-c::after { content: ''; position: absolute; inset: 0; background: rgb(22 36 61); opacity: var(--dim); pointer-events: none; }
+  .vv-c img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  :global(.vv-fly) { position: fixed; z-index: 150; border-radius: 1.3rem; object-fit: cover; pointer-events: none; box-shadow: 0 2.6rem 4rem -2rem rgb(0 0 0 / 0.65); transform-origin: 50% 50%; }
+  .vv-bottom { position: relative; z-index: 2; padding-top: 2rem; display: flex; flex-direction: column; align-items: center; gap: 1rem; text-align: center; }
+  .vv-cap { margin: 0; display: flex; flex-direction: column; gap: 0.2rem; min-height: 3.6rem; }
+  .vv-cap strong { font-size: 1.6rem; line-height: 1.2; font-weight: 700; color: white; }
+  .vv-cap span { font-size: 1.1rem; color: var(--color-orange-200); }
+  .vv-nav { display: flex; align-items: center; gap: 1.2rem; }
+  .vv-arr { display: grid; place-items: center; width: 3.2rem; height: 3.2rem; border-radius: 50%; border: 0; cursor: pointer; color: var(--color-navy-900); --lg-fill: rgb(255 255 255 / 0.85);
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .vv-arr[data-prev] :global(svg) { rotate: 180deg; }
+  .vv-arr:hover { transform: scale(1.08); }
+  .vv-dots { display: flex; gap: 0.5rem; }
+  .vv-dots :global(button) { width: 0.7rem; height: 0.7rem; padding: 0; border: 0; border-radius: 999px; background: rgb(255 255 255 / 0.35); cursor: pointer;
+    transition: scale 400ms cubic-bezier(0.22, 1, 0.36, 1), background 300ms ease; }
+  .vv-dots :global(button.on) { scale: 1.45; background: var(--color-orange); }
+  .vv-go { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.9rem 1.6rem; border-radius: 999px; font-weight: 700; font-size: 1.1rem; text-decoration: none;
+    color: var(--color-navy-900); background: var(--color-orange); box-shadow: var(--shadow-btn); transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), background 300ms ease; }
+  .vv-go:hover { background: var(--color-orange-600); transform: translateY(-2px); }
+
+  /* phones: a first pass (Cata: desktop first) — two columns, no tilt; the viewer fits the width */
+  @media (max-width: 820px) {
+    :global(.vw-sec.section) { padding-top: 6.6rem; }
+    h1 { font-size: 2.4rem; }
+    .vw-scroll { margin-top: 2rem; padding-bottom: 3rem; }
+    .vw-grid { grid-template-columns: 1fr; gap: 1rem; }
+    .vw-col { gap: 1rem; }
+    .vv-set { width: min(86vw, calc((100svh - 27rem) * 1800 / 1004)); }
+    .vv-t { font-size: 1.8rem; }
+    .vcta { grid-template-columns: 1fr; gap: 2rem; }
+    .vc-box { grid-template-columns: 1fr; }
+    .vc-fan { height: 16rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.intro) .vw-head > *, :global(html.intro) .vw-sticky { animation: none; }
+    .vv-back::before, .vv-back::after, .vc-f { animation: none; }
+  }
+</style>

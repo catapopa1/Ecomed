@@ -117,6 +117,23 @@ const TX: Record<string, { d: number; run: Tx }> = {
   },
 };
 
+/** Vouchere (Cata 29 Nov 2026): the 21st.dev "Animated Gallery" as a stretch of the stage timeline. The title leaves
+ *  upwards while the wall comes up from below lying back (rotateX 75°), stands up, then settles (it is laid out 1.2×
+ *  big and shrinks to its size, never scaled above 1) while the outer columns and the middle one drift apart.
+ *  Returns its length in screens. Desktop only (phones: a plain list). */
+function wallSegment(tl: gsap.core.Timeline, scene: HTMLElement, wall: HTMLElement, t: number) {
+  const lift = wall.closest<HTMLElement>('[data-wall-lift]') ?? wall;
+  const head = scene.querySelector<HTMLElement>('[data-wall-head]');
+  const L = 2.6;
+  if (head) tl.fromTo(head, { y: 0, opacity: 1 }, { y: '-55vh', opacity: 0, duration: 0.9 }, t);
+  tl.fromTo(lift, { y: '44vh' }, { y: 0, duration: 1.1 }, t)
+    .fromTo(wall, { rotateX: 75 }, { rotateX: 0, duration: 1.3 }, t)
+    .fromTo(wall, { scale: 1 }, { scale: 1 / 1.2, duration: 1, ease: 'sine.inOut' }, t + 1.3)
+    .fromTo(wall.querySelectorAll('[data-col="side"]'), { yPercent: -10 }, { yPercent: 0, duration: 1.1 }, t + 1.3)
+    .fromTo(wall.querySelectorAll('[data-col="mid"]'), { yPercent: 15 }, { yPercent: 0, duration: 1.1 }, t + 1.3);
+  return L;
+}
+
 let recSpan: [number, number, number] | null = null;
 let recApply: ((t: number) => void) | null = null;   // [scene index, first stop, last stop] of the recommendations
 const nativePager = (y: number, slow?: boolean) => {
@@ -225,7 +242,7 @@ export function buildStage(root: ParentNode = document) {
   const vh = window.innerHeight;
   scenes.forEach((s, i) => { s.style.zIndex = String(i + 1); if (i) gsap.set(s, { visibility: 'hidden' }); });
 
-  recSpan = null; recApply = null;
+  recSpan = null; recApply = null; tFree = []; tWalls = [];
   const tl = gsap.timeline({ defaults: { ease: 'none' }, onUpdate() { recApply?.(this.time()); } });
   let t = 0;
   const stops: number[] = [0];
@@ -254,6 +271,13 @@ export function buildStage(root: ParentNode = document) {
     }
     if (i) stops.push(t);                      // the scene has fully arrived
     arrive[i] = t;
+    // the voucher wall: read freely (the wheel follows), and one gesture never carries past its end (paging.ts)
+    if (innerWidth > 820) s.querySelectorAll<HTMLElement>('[data-wall]').forEach((wall) => {
+      const len = wallSegment(tl, s, wall, t);
+      tFree.push([t, t + len]); tWalls.push(t + len); stops.push(t + len);
+      wall.dataset.end = String(t + len);
+      t += len;
+    });
     // sideways track
     s.querySelectorAll<HTMLElement>('[data-htrack]').forEach((track) => {
       const view = track.parentElement!, pcs = getComputedStyle(view);
@@ -331,25 +355,41 @@ export function buildStage(root: ParentNode = document) {
   };
   document.addEventListener('click', jump);
   stageVh = vh;
+  // data-stage-footer: as the stage lets go, the footer rises over it with rounded top corners and its content comes up;
+  // the last scene shrinks into a dark card behind it (Cata 29 Nov 2026, Vouchere)
+  const foot = document.querySelector<HTMLElement>('.site-footer');
+  if (stage.hasAttribute('data-stage-footer') && foot) {
+    const last = scenes[scenes.length - 1];
+    const fs = foot.firstElementChild as HTMLElement, fi = fs.querySelector<HTMLElement>('.section-inner') ?? fs;   // the footer's own Section clips its corners
+    const ft = gsap.timeline({ defaults: { ease: 'none' } })
+      .fromTo(fs, { borderRadius: '2.8rem 2.8rem 0 0', boxShadow: '0 -2.4rem 4rem -1rem rgb(0 0 0 / 0.45)' }, { borderRadius: '0rem 0rem 0 0', boxShadow: '0 0 0 0 rgb(0 0 0 / 0)' }, 0)
+      .fromTo(fi, { y: '9rem', opacity: 0.25 }, { y: 0, opacity: 1 }, 0)
+      .fromTo(last, { scale: 1, borderRadius: '0rem', filter: 'brightness(1)' }, { scale: 0.86, borderRadius: '2.4rem', filter: 'brightness(0.5)' }, 0);
+    footST = ScrollTrigger.create({ trigger: foot, start: 'top bottom', end: 'top top', scrub: 0.14, animation: ft });
+  }
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__stage = () => ({ stops: tStops, extra: scenes.map((c) => body(c).offsetHeight - vh) });
 }
 
 /** the stage's stops and range in page pixels, for the site-wide wheel paging (paging.ts) */
-let tStops: number[] = [], stageVh = 0;
-export function stagePaging(): { stops: number[]; range: [number, number] } | null {
+let tStops: number[] = [], stageVh = 0, tFree: [number, number][] = [], tWalls: number[] = [];
+export function stagePaging(): { stops: number[]; range: [number, number]; free: [number, number][]; walls: number[] } | null {
   if (!st) return null;
-  return { stops: tStops.map((t) => st!.start + t * stageVh), range: [st.start, st.end] };
+  const y = (t: number) => st!.start + t * stageVh;
+  return { stops: tStops.map(y), range: [st.start, st.end], free: tFree.map(([a, b]) => [y(a), y(b)]), walls: tWalls.map(y) };
 }
 
 let jump: ((e: MouseEvent) => void) | null = null;
+let footST: ScrollTrigger | null = null;
 export function killStage() {
-  tStops = [];
+  tStops = []; tFree = []; tWalls = [];
+  if (footST) { footST.animation?.revert(); footST.kill(); footST = null; }
   if (jump) document.removeEventListener('click', jump); jump = null;
   document.querySelectorAll('.rec-lines').forEach((x) => x.remove());
   st?.kill(); st = null;
   tlMade?.revert(); tlMade = null;
   document.querySelectorAll<HTMLElement>('[data-stage]').forEach((s) => {
     s.classList.remove('stage-on');
+    s.querySelectorAll<HTMLElement>('[data-wall], [data-wall-lift], [data-wall-head], [data-col]').forEach((w) => gsap.set(w, { clearProps: 'all' }));
     s.querySelectorAll<HTMLElement>(':scope > .scene').forEach((c) => { c.style.zIndex = ''; (c.firstElementChild as HTMLElement).style.height = ''; gsap.set([c, c.firstElementChild, c.querySelector('.section-inner')], { clearProps: 'all' }); });
   });
 }

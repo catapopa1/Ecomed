@@ -152,9 +152,11 @@ const current = (href: string, panel?: boolean) =>
       if (instant) { ind.getBoundingClientRect(); ind.style.transition = ''; }
     };
     const reset = () => place(home(), false);
-    items.querySelectorAll<HTMLElement>('.link').forEach((a) => {
-      a.addEventListener('pointerenter', () => place(a));
-      a.addEventListener('focus', () => place(a));
+    // Servicii: the drop wraps the word and its chevron together (the link alone leaves the word at its right edge)
+    items.querySelectorAll<HTMLElement>('.link, .chev').forEach((a) => {
+      const box = a.closest<HTMLElement>('.has-panel') ?? a;
+      a.addEventListener('pointerenter', () => place(box));
+      a.addEventListener('focus', () => place(box));
     });
     items.addEventListener('pointerleave', reset);
     items.addEventListener('focusout', (e) => { if (!items.contains(e.relatedTarget as Node)) reset(); });

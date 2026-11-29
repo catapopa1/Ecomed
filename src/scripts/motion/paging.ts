@@ -31,6 +31,7 @@ export function buildPaging() {
   const maxY = () => document.documentElement.scrollHeight - innerHeight;
 
   let stops: number[] = [];
+  let walls: number[] = [];   // [data-stop-end] stops: one gesture never carries past them (see onWheel)
   let free: [number, number][] = [];
   const computeStops = () => {
     const m = maxY();
@@ -42,7 +43,12 @@ export function buildPaging() {
       if (pos === 'fixed' || pos === 'absolute' || el.offsetHeight < innerHeight * 0.3) return;   // overlays, labels: not sections
       out.push(el.getBoundingClientRect().top + scrollY);
     });
-    if (stage) out.push(...stage.stops, stage.range[1]);
+    if (stage) out.push(...stage.stops, stage.range[1], ...stage.walls);
+    // [data-stop-end]: a stop where the element's last screen starts (Vouchere: a hard scroll from the hero ends on
+    // the settled wall, never past it; Cata 29 Nov 2026, an exception to the paging rules)
+    walls = [...document.querySelectorAll<HTMLElement>('[data-stop-end]')].map((el) => Math.round(Math.max(0, Math.min(m, el.getBoundingClientRect().top + scrollY + el.offsetHeight - innerHeight))));
+    walls.push(...(stage?.walls ?? []).map(Math.round));
+    out.push(...walls);
     stops = out.map((y) => Math.round(Math.max(0, Math.min(m, y)))).sort((a, b) => a - b).filter((y, i, a) => i === 0 || y - a[i - 1] > 24);
     free = [];
     for (let i = 1; i < stops.length; i++) {
@@ -50,6 +56,7 @@ export function buildPaging() {
       const inStage = stage && a >= stage.range[0] - 2 && b <= stage.range[1] + 2;
       if (!inStage && b - a > innerHeight * FREE) free.push([a, b]);
     }
+    stage?.free.forEach(([a, b]) => free.push([Math.round(a), Math.round(b)]));   // stretches of the stage read freely (the voucher wall)
   };
   const ahead = (y: number, dir: number) => (dir > 0 ? stops.find((s) => s > y + 2) : stops.findLast((s) => s < y - 2));
   const freeAt = (y: number, dir: number) => free.find(([a, b]) => (dir > 0 ? y >= a - 2 && y < b - 2 : y > a + 2 && y <= b + 2));
@@ -145,7 +152,8 @@ export function buildPaging() {
   setPager((y, slow) => { computeStops(); const dist = Math.abs(y - scrollY) / innerHeight; glideTo(y, performance.now(), slow ? Math.max(2.6, Math.min(5, dist * 0.75)) : Math.max(1.8, Math.min(3.2, dist * 0.5))); });   // skip button: calm, ~0.5 s a screen; a jump link (Cata: too fast) ~0.75 s a screen
 
   /* ── gestures ── */
-  let lastWheel = -1e9, gDir = 0, used = false, push = 0, stepAt = -1e9;
+  let lastWheel = -1e9, gDir = 0, used = false, push = 0, stepAt = -1e9, held = false;
+  const isWall = (y: number) => walls.some((w) => Math.abs(w - y) < 3);
   let peak = 0, trough = Infinity, recent: number[] = [];
   let timed: [number, number][] = [];
   const inWindow = (from: number, to: number) => timed.filter(([t]) => t > from && t <= to).map(([, m]) => m);
@@ -169,6 +177,7 @@ export function buildPaging() {
     const base = moving && Math.sign(h - cur) === dir ? h : moving ? cur : scrollY;
     const s = ahead(base, dir);
     used = true; stepAt = now;
+    if (s !== undefined && dir > 0 && isWall(s)) held = true;
     if (s !== undefined) glideTo(s, now);
   };
 
@@ -185,6 +194,7 @@ export function buildPaging() {
     if (fresh) { recent = []; timed = []; computeStops(); }
     const again = !fresh && renewed(mag);
     if (fresh || dir !== gDir || (again && now - stepAt > 160)) {
+      held = false;   // a fresh gesture, a turn, or a new swipe during the inertia (Cata: too hard to get past) passes it
       gDir = dir; used = false; push = 0; peak = mag; trough = Infinity;
     }
     recent.push(mag);
@@ -198,11 +208,12 @@ export function buildPaging() {
     if (zone && !flight) {
       if (used) return;
       const next = Math.max(zone[0], Math.min(zone[1], tgt + dy));
-      if (next !== tgt + dy) { used = true; stepAt = now; }   // reached its end: the rest of this gesture stops there
+      if (next !== tgt + dy) { used = true; stepAt = now; if (dir > 0 && isWall(next)) held = true; }   // reached its end: the rest of this gesture stops there
       tgt = next;
       run();
       return;
     }
+    if (held) return;
     if (!used) { push += mag; if (push >= NUDGE) step(dir, now); return; }
     if (now - stepAt > STEP_GAP && sustained(now)) step(dir, now);
   };
