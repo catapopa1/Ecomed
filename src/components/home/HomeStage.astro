@@ -76,7 +76,7 @@ const quotes = [
       <SectionHead eyebrow="Echipa noastră" title="Medici și terapeuți specializați" />
       <!-- phones: a fanned deck; the top card is thrown sideways and tucks under the stack, the faces below
            jump to a person (deck.ts in the script below). Desktop: the row of four -->
-      <div class="team" data-deck>
+      <div class="team" data-team>
         {staff.map((p, i) => (
           <div class="slot" data-i={i}>
             <article class="person liquid" style={`--c:${p.c};--pos:${p.pos};--zoom:${p.zoom}`}>
@@ -163,7 +163,7 @@ const quotes = [
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ── Echipa (phones): the deck. order[0] is the top card; a throw sends it under the stack ── */
-  document.querySelectorAll<HTMLElement>('[data-deck]').forEach((deck) => {
+  document.querySelectorAll<HTMLElement>('[data-team]').forEach((deck) => {
     const slots = [...deck.querySelectorAll<HTMLElement>('.slot')];
     const picks = [...deck.parentElement!.querySelectorAll<HTMLButtonElement>('[data-pick]')];
     let order = slots.map((_, i) => i);
