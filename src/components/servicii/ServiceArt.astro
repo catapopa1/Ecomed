@@ -4,6 +4,7 @@
  *  - 'familie' / 'kineto': true vector lines (the hero's pen);
  *  - 'hero': the home hero's face (heroStrokes.json);
  *  - 'beauty': the voucher 7 picture, uncovered line by line through a mask of its own traced lines.
+ *  `land`: the 4:3 versions for phones (the subject as drawn, the band stretched to the sides, the corner circles moved out).
  * Every line has its delay and length (--d, --t). Inside the stage a scene draws its art the first time it
  * arrives (ServiciiStage marks it .drawn). No stage / no JS: everything simply shows.
  */
@@ -11,14 +12,16 @@ import { getImage } from 'astro:assets';
 import data from '../../data/serviceArt.json';
 import hero from '../../data/heroStrokes.json';
 import face from '../../assets/desene/desen-7.png';
+import faceLand from '../../assets/desene/desen-7-land.png';
 
-interface Props { art: 'familie' | 'kineto' | 'beauty' | 'hero'; class?: string }
-const { art, class: cls } = Astro.props;
+interface Props { art: 'familie' | 'kineto' | 'beauty' | 'hero'; land?: boolean; class?: string }
+const { art, land = false, class: cls } = Astro.props;
+const set = land ? data.land : data;
 const st = (p: { delay: number; dur: number }) => `--d:${p.delay}s;--t:${p.dur}s`;
 const g = globalThis as { __artN?: number };
 const uid = `am${(g.__artN = (g.__artN ?? 0) + 1)}`;
-const img = art === 'beauty' ? await getImage({ src: face, width: 1000, format: 'webp' }) : null;
-const b = data.beauty;
+const img = art === 'beauty' ? await getImage({ src: land ? faceLand : face, width: land ? 1400 : 1000, format: 'webp' }) : null;
+const b = set.beauty;
 ---
 {art === 'beauty' && img ? (
   <svg class:list={['sa', cls]} viewBox={`0 0 ${b.w} ${b.h}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -30,8 +33,8 @@ const b = data.beauty;
     <image href={img.src} x="0" y="0" width={b.w} height={b.h} mask={`url(#${uid})`} preserveAspectRatio="none" />
   </svg>
 ) : (
-  <svg class:list={['sa', cls]} viewBox={`0 0 ${data.w} ${data.h}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    {(art === 'hero' ? hero.paths : data[art as 'familie' | 'kineto']).map((p) => <path class="a-d" pathLength="1" d={p.d} stroke={p.col} stroke-width={p.w} style={st(p)} />)}
+  <svg class:list={['sa', cls]} viewBox={`0 0 ${set.w} ${set.h}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    {(art === 'hero' ? hero.paths : set[art as 'familie' | 'kineto']).map((p) => <path class="a-d" pathLength="1" d={p.d} stroke={p.col} stroke-width={p.w} style={st(p)} />)}
   </svg>
 )}
 

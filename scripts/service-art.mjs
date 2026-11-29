@@ -215,7 +215,11 @@ const frame = hero.paths.filter((p) => {
   const q = ptsOf(p.d), xs = q.map((z) => z[0]), ys = q.map((z) => z[1]);
   const band = p.w < 2.2 || (p.o && p.w > 4 && p.w < 5 && Math.max(...xs) - Math.min(...xs) > 300);
   return band || Math.max(...xs) < 150 || Math.min(...xs) > 920 || Math.min(...ys) > 1215;
-}).map((p) => ({ ...p, d: mirror(p.d), pts: ptsOf(mirror(p.d)) }));
+}).map((p) => {
+  const q = ptsOf(p.d), xs = q.map((z) => z[0]);
+  const band = p.w < 2.2 || (p.o && p.w > 4 && p.w < 5 && Math.max(...xs) - Math.min(...xs) > 300);
+  return { ...p, band, d: mirror(p.d), pts: ptsOf(mirror(p.d)) };
+});
 
 /* exact circle as two arcs (so a draw-in can run both halves) */
 const circle = (cx, cy, r, o, w, col) => ({ o, w, col, d: `M${f2(cx - r)} ${f2(cy)}A${f2(r)} ${f2(r)} 0 1 0 ${f2(cx + r)} ${f2(cy)}A${f2(r)} ${f2(r)} 0 1 0 ${f2(cx - r)} ${f2(cy)}`, pts: [[cx - r, cy], [cx, cy + r], [cx + r, cy], [cx, cy - r]] });
@@ -295,12 +299,15 @@ function timed(list) {
 /* ───────────── beauty: the face of voucher 7 stays the picture (Cata: "only the face looks good"); it draws
    itself through a mask: these are the picture's own lines, traced roughly and stroked wide, so the dash
    animation uncovers the real art line by line. Same crop as src/assets/desene/desen-7.png (face centred). ── */
-async function beautyMask() {
-  const X0 = 91, CW = 1088;
-  const full = await load('7');
-  W = CW; H = full.h;
-  const D = new Uint8Array(W * H * 4);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const s = (y * full.w + x + X0) * 4, d = (y * W + x) * 4; for (let k = 0; k < 4; k++) D[d + k] = full.data[s + k]; }
+async function beautyMask(given) {
+  let D;
+  if (given) { W = given.w; H = given.h; D = given.data; } else {
+    const X0 = 91, CW = 1088;
+    const full = await load('7');
+    W = CW; H = full.h;
+    D = new Uint8Array(W * H * 4);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const s = (y * full.w + x + X0) * 4, d = (y * W + x) * 4; for (let k = 0; k < 4; k++) D[d + k] = full.data[s + k]; }
+  }
   const m = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) m[i] = D[i * 4 + 3] > 35 ? 1 : 0;
   const md = new Uint8Array(W * H);   // close small gaps (and merge the band's fine lines into strands)
   for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) { let on = 0; for (let dy = -2; dy <= 2 && !on; dy++) for (let dx = -2; dx <= 2; dx++) if (m[(y + dy) * W + x + dx]) { on = 1; break; } md[y * W + x] = on; }
@@ -313,9 +320,68 @@ async function beautyMask() {
   return list.map((s) => ({ ...s, d: bez(s.pts) }));
 }
 
-const fr = frame.map((p) => ({ ...p }));
-const kin = timed([...fr, ...(await kineto())]), fam = timed([...fr, ...familie()]);
+/* ───────────── landscape (Cata, phones: "adapt the drawings and make them landscape") ─────────────
+   The subject in the middle stays as drawn; the band on either side is stretched sideways (its waves just get
+   longer) and the corner circles move out to the new corners, unchanged. LW = 4:3 at the same height. */
+const LW = Math.round(1400 * 4 / 3);
+/** piecewise x: [0,a] stretched, [a,b] moved by half the extra, [b,w] stretched */
+const xMap = (w, a, b) => { const ex = LW - w, kl = (a + ex / 2) / a, kr = (w - b + ex / 2) / (w - b);
+  return (x) => (x <= a ? x * kl : x >= b ? b + ex / 2 + (x - b) * kr : x + ex / 2); };
+const mapD = (d, fx) => { const t = d.match(/[A-Za-z]|-?\d*\.?\d+(?:e[-+]?\d+)?/g); let out = '', cmd = '', k = 0;
+  for (const v of t) { if (/[A-Za-z]/.test(v)) { cmd = v; k = 0; out += v; continue; }
+    const n = +v; let r = n;
+    if (cmd === 'A') { if (k % 7 === 5) r = fx(n); } else if (k % 2 === 0) r = fx(n);
+    out += (out.match(/[A-Za-z]$/) ? '' : ' ') + f2(r); k++; }
+  return out; };
+const shiftD = (d, dx) => mapD(d, (x) => x + dx);
+function landVec(list, a, b) {
+  const fx = xMap(W, a, b), ex = LW - W;
+  return list.map((p) => {
+    if (p.frame && !p.band) {   // a corner piece: moved whole, to its own side
+      const xs = p.pts.map((z) => z[0]), cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+      const dx = cx < a ? 0 : cx > b ? ex : ex / 2;
+      return { ...p, d: shiftD(p.d, dx), pts: p.pts.map(([x, y]) => [x + dx, y]) };
+    }
+    return { ...p, d: mapD(p.d, fx), pts: p.pts.map(([x, y]) => [fx(x), y]) };
+  });
+}
+/** the beauty picture: sides stretched as the vectors, its circles and corner arcs cut out and put back unstretched */
+async function beautyLand() {
+  const X0 = 91, CW = 1088, a = 185, b = 900, ex = LW - CW;
+  const img = sharp(`${SRC}/desen_voucher_7.png`).extract({ left: X0, top: 0, width: CW, height: 1400 });
+  const crop = await img.png().toBuffer();
+  const part = (l, w, nw) => sharp(crop).extract({ left: l, top: 0, width: w, height: 1400 }).resize({ width: Math.round(nw), height: 1400, fit: 'fill' }).png().toBuffer();
+  const lw = Math.round(a + ex / 2), rw = LW - lw - (b - a);
+  let base = await sharp({ create: { width: LW, height: 1400, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite([{ input: await part(0, a, lw), left: 0, top: 0 }, { input: await part(a, b - a, b - a), left: lw, top: 0 }, { input: await part(b, CW - b, rw), left: lw + b - a, top: 0 }]).png().toBuffer();
+  const fx = xMap(CW, a, b);
+  // [x0, y0, x1, y1] in the crop: the corner arcs and the small circles (none touch the band)
+  const bits = [[0, 0, 172, 276], [64, 264, 116, 316], [0, 344, 42, 416], [24, 1134, 76, 1186], [78, 1204, 152, 1278], [0, 1248, 46, 1302],
+    [848, 128, 912, 192], [944, 98, 1028, 182], [968, 228, 1012, 272], [994, 1104, 1046, 1156], [900, 1168, CW, 1400]];
+  const clear = [], put = [];
+  for (const [x0, y0, x1, y1] of bits) {
+    const w = x1 - x0, h = y1 - y0, cx = (x0 + x1) / 2;
+    const L = Math.round(fx(x0)), R = Math.round(fx(x1));
+    clear.push({ input: { create: { width: Math.max(1, R - L), height: h, channels: 4, background: '#000' } }, left: L, top: y0, blend: 'dest-out' });
+    const dx = cx < a ? 0 : cx > b ? ex : ex / 2;
+    put.push({ input: await sharp(crop).extract({ left: x0, top: y0, width: w, height: h }).png().toBuffer(), left: Math.round(x0 + dx), top: y0 });
+  }
+  base = await sharp(base).composite(clear).png().toBuffer();
+  base = await sharp(base).composite(put).png().toBuffer();
+  await sharp(base).resize({ width: 1600 }).png({ compressionLevel: 9 }).toFile('src/assets/desene/desen-7-land.png');
+  const { data, info } = await sharp(base).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return { data, w: info.width, h: info.height };
+}
+
+const fr = frame.map((p) => ({ ...p, frame: true }));
+const kinL = await kineto(), famL = familie();
+const kin = timed([...fr, ...kinL]), fam = timed([...fr, ...famL]);
 const bm = await beautyMask(), beauty = { w: W, h: H, paths: timed(bm) };
-const out = { w: 1179, h: 1400, kineto: kin, familie: fam, beauty };
+W = 1179; H = 1400;
+const lk = landVec([...fr, ...kinL], 250, 930), lf = landVec([...fr, ...famL], 250, 930);
+const lb = await beautyLand();
+W = LW; H = 1400;
+const land = { w: LW, h: 1400, kineto: timed(lk), familie: timed(lf), beauty: { w: LW, h: 1400, paths: timed(await beautyMask(lb)) } };
+const out = { w: 1179, h: 1400, kineto: kin, familie: fam, beauty, land };
 fs.writeFileSync('src/data/serviceArt.json', JSON.stringify(out));
-console.log('kineto', out.kineto.length, 'familie', out.familie.length, 'beauty mask', beauty.paths.length, 'bytes', fs.statSync('src/data/serviceArt.json').size);
+console.log('land', land.kineto.length, land.familie.length, land.beauty.paths.length, 'kineto', out.kineto.length, 'familie', out.familie.length, 'beauty mask', beauty.paths.length, 'bytes', fs.statSync('src/data/serviceArt.json').size);

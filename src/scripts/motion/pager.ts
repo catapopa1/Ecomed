@@ -117,12 +117,13 @@ export function initPager(selector: string, stage: () => { stops: number[]; rang
   let raf = 0, gliding = false;
   let goal = 0, goalDir = 0; // where the glide under way is heading, and which way
   const stopGlide = () => { cancelAnimationFrame(raf); gliding = false; };
-  const glideTo = (to: number, v = 0) => {
+  const glideTo = (to: number, v = 0, slow = false) => {
     stopGlide();
     const from = scrollY, d = to - from;
     if (Math.abs(d) < 1) return;
     goal = to; goalDir = Math.sign(d);
-    const base = 620 + Math.min(Math.abs(d), innerHeight) * 0.3;
+    // a jump link through the stage (slow, Cata: it went too fast): ~0.45 s a screen, 1–4 s
+    const base = slow ? Math.min(4000, 1000 + (Math.abs(d) / innerHeight) * 450) : 620 + Math.min(Math.abs(d), innerHeight) * 0.3;
     let dur = base, m = (v * dur) / d;
     if (m > 3) { dur = Math.max(380, (3 * d) / v); m = (v * dur) / d; } // a fast flick: a shorter glide
     m = Math.max(0, Math.min(3, m));
@@ -255,6 +256,7 @@ export function initPager(selector: string, stage: () => { stops: number[]; rang
   addEventListener('touchcancel', release, { passive: true });
 
   const go = (el: Element) => { ensure(); glideTo(Math.max(0, Math.min(maxY(), topOf(el)))); };
+  addEventListener('pager:glide', (e) => { const d = (e as CustomEvent<{ y: number; slow?: boolean; done: boolean }>).detail; if (!on()) return; d.done = true; ensure(); glideTo(Math.max(0, Math.min(maxY(), d.y)), 0, !!d.slow); });
   addEventListener('pager:go', (e) => { const el = (e as CustomEvent<Element>).detail; if (el && mq.matches) go(el); });
 
   // links to a place on this page

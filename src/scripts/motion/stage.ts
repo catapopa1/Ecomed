@@ -119,9 +119,15 @@ const TX: Record<string, { d: number; run: Tx }> = {
 
 let recSpan: [number, number, number] | null = null;
 let recApply: ((t: number) => void) | null = null;   // [scene index, first stop, last stop] of the recommendations
-let pageTo = (y: number) => scrollTo({ top: y, behavior: 'smooth' });
-/** paging.ts hands over its glide so the skip button moves like a scroll */
-export function setPager(fn: (y: number) => void) { pageTo = fn; }
+const nativePager = (y: number, slow?: boolean) => {
+  // phones: pager.ts glides (slow, for a jump link); the browser's own smooth scroll otherwise
+  const d = { y, slow, done: false };
+  if (matchMedia('(max-width: 820px)').matches) dispatchEvent(new CustomEvent('pager:glide', { detail: d }));
+  if (!d.done) scrollTo({ top: y, behavior: 'smooth' });
+};
+let pageTo = nativePager;
+/** paging.ts hands over its glide so the skip button moves like a scroll (slow: a jump link, calmer still) */
+export function setPager(fn: ((y: number, slow?: boolean) => void) | null) { pageTo = fn ?? nativePager; }
 /** a small seeded random, so each card's curves are the same on every visit */
 const rnd = (seed: number) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
 type Pt = [number, number];
@@ -321,7 +327,7 @@ export function buildStage(root: ParentNode = document) {
     const k = el ? scenes.findIndex((s) => s.contains(el)) : -1;
     if (k < 0 || !st) return;
     e.preventDefault();
-    pageTo(st.start + arrive[k] * vh);
+    pageTo(st.start + arrive[k] * vh, true);   // Cata: a jump link glided too fast, so it goes calmer
   };
   document.addEventListener('click', jump);
   stageVh = vh;

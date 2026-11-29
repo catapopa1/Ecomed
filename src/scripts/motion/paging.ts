@@ -20,7 +20,7 @@ const STEP_GAP = 600;         // a push that keeps going (not inertia) adds the 
 
 let off: (() => void) | null = null;
 
-export function killPaging() { off?.(); off = null; setPager((y) => scrollTo({ top: y, behavior: 'smooth' })); }
+export function killPaging() { off?.(); off = null; setPager(null); }
 
 export function buildPaging() {
   killPaging();
@@ -142,7 +142,7 @@ export function buildPaging() {
   // the header's name / Acasă on the home page ask for the top (Header.astro)
   const onPageTo = (e: Event) => { const d = (e as CustomEvent<{ y: number; done: boolean }>).detail; d.done = true; computeStops(); glideTo(d.y, performance.now(), Math.max(1, Math.min(2.6, (Math.abs(d.y - scrollY) / innerHeight) * 0.35))); };
   addEventListener('page-to', onPageTo);
-  setPager((y) => { computeStops(); const dist = Math.abs(y - scrollY) / innerHeight; glideTo(y, performance.now(), Math.max(1.8, Math.min(3.2, dist * 0.5))); });   // skip button: calm, ~0.5 s a screen
+  setPager((y, slow) => { computeStops(); const dist = Math.abs(y - scrollY) / innerHeight; glideTo(y, performance.now(), slow ? Math.max(2.6, Math.min(5, dist * 0.75)) : Math.max(1.8, Math.min(3.2, dist * 0.5))); });   // skip button: calm, ~0.5 s a screen; a jump link (Cata: too fast) ~0.75 s a screen
 
   /* ── gestures ── */
   let lastWheel = -1e9, gDir = 0, used = false, push = 0, stepAt = -1e9;
