@@ -16,9 +16,9 @@ import { site } from '../../data/site';
 import VoucherGallery from '../home/VoucherGallery.astro';
 
 const services = [
-  { icon: 'stethoscope', t: 'Medicină de familie', d: 'Adulți și copii: consultații, controale periodice și prevenție.', href: '/medicina-de-familie/', c: '#7FB0EC' },
-  { icon: 'movement', t: 'Kinetoterapie și recuperare', d: 'Recuperare medicală, la clinică și la domiciliu.', href: '/kinetoterapie/', c: '#FFB547' },
-  { icon: 'sparkles', t: 'Terapii beauty', d: 'Pentru corp și față, fără ace și fără bisturiu.', href: '/terapii-beauty/', c: '#FF9C7E' },
+  { icon: 'stethoscope', t: 'Medicină de familie', d: 'Adulți și copii: consultații, controale periodice și prevenție.', href: '/medicina-de-familie/', c: '#7FB0EC', tags: ['Contract CNAS', 'Adulți', 'Copii'] },
+  { icon: 'movement', t: 'Kinetoterapie și recuperare', d: 'Recuperare medicală, la clinică și la domiciliu.', href: '/kinetoterapie/', c: '#FFB547', tags: ['La clinică', 'La domiciliu', 'Pachete'] },
+  { icon: 'sparkles', t: 'Terapii beauty', d: 'Pentru corp și față, fără ace și fără bisturiu.', href: '/terapii-beauty/', c: '#FF9C7E', tags: ['Corp', 'Față', 'Fără ace'] },
 ] as const;
 /* one colour per recommendation (brand sky / orange / peach tones; no mauve outside gradients) */
 const recColors = ['#5E93D6', '#F5A02A', '#FF8F70', '#7FB8E8', '#FFC861'];
@@ -50,15 +50,21 @@ const quotes = [
   <div class="scene" data-tx="zoomslide">
     <Section ground="navy" seed={202} aria-labelledby="h-serv">
       <SectionHead eyebrow="Servicii" title="Cele trei servicii ale clinicii" size="h1" />
+      <p class="svc-lead">Un singur loc pentru familie, recuperare și îngrijire. Alegeți serviciul și vedeți ce includem.</p>
       <div class="svc">
-        {services.map((s) => (
+        {services.map((s, i) => (
           <a class="svc-card liquid" href={s.href} style={`--c:${s.c}`}>
+            <span class="svc-no" aria-hidden="true">0{i + 1}</span>
             <span class="svc-ic"><Icon name={s.icon} size="2.6rem" stroke={1.8} /></span>
-            <h3>{s.t}</h3><p>{s.d}</p>
+            <h3>{s.t}</h3>
+            <i class="svc-bar" aria-hidden="true"></i>
+            <p>{s.d}</p>
+            <ul class="svc-tags">{s.tags.map((t) => <li>{t}</li>)}</ul>
+            <span class="svc-go">Detalii <Icon name="arrow" size="1.1rem" /></span>
           </a>
         ))}
       </div>
-      <p class="extra">Servicii suplimentare: {extra.join(' · ')}</p>
+      <p class="extra"><span>Servicii suplimentare</span>{extra.map((e) => <b>{e}</b>)}</p>
     </Section>
   </div>
 
@@ -288,6 +294,23 @@ const quotes = [
   }
   .svc-card h3 { font-size: 1.9rem; line-height: 1.2; }
   .svc-card p { margin: 0; font-size: 1.2rem; line-height: 1.5; color: var(--ctx-muted); max-width: 22rem; }
+  /* Cata 30 Nov: a few simple extras: lead, number, bar, tags, a "Detalii" link, extras as chips */
+  .svc-lead { max-width: 40rem; margin: 0.9rem auto 0; text-align: center; font-size: 1.2rem; line-height: 1.5; color: var(--ctx-muted); text-wrap: balance; }
+  .svc-card { position: relative; overflow: hidden; }
+  .svc-card::after { content: ''; position: absolute; right: -4rem; bottom: -4rem; width: 12rem; height: 12rem; border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 45%, transparent), transparent); pointer-events: none; }
+  .svc-no { position: absolute; top: 1.2rem; left: 1.4rem; font-size: 0.9rem; font-weight: 700; letter-spacing: 0.08em; color: var(--c); }
+  .svc-ic { outline: 1.5px dashed color-mix(in srgb, var(--c) 60%, transparent); outline-offset: 0.45rem; }
+  .svc-bar { display: block; width: 2.6rem; height: 0.28rem; margin: -0.3rem 0 -0.2rem; border-radius: 1rem; background: linear-gradient(90deg, var(--c), var(--color-orange)); }
+  .svc-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.45rem; margin: 0.2rem 0 0; padding: 0; list-style: none; }
+  .svc-tags li { padding: 0.32rem 0.8rem; border-radius: var(--radius-pill); font-size: 0.92rem; font-weight: 500;
+    background: color-mix(in srgb, var(--c) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 50%, transparent); }
+  .svc-go { display: inline-flex; align-items: center; gap: 0.4rem; margin-top: auto; padding-top: 0.4rem; font-weight: 600; font-size: 1.05rem; color: var(--c); }
+  .svc-go :global(svg) { transition: transform 250ms var(--ease-out); }
+  .svc-card:hover .svc-go :global(svg) { transform: translateX(0.3rem); }
+  .extra { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.5rem; }
+  .extra span { margin-right: 0.3rem; }
+  .extra b { font-weight: 500; padding: 0.3rem 0.85rem; border-radius: var(--radius-pill); background: rgb(255 255 255 / 0.08); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18); }
   .person p, .vg p { margin: 0; color: var(--ctx-muted); }
   .extra { text-align: center; margin: 2rem 0 0; color: var(--ctx-muted); font-size: 1.1rem; }
 
@@ -394,6 +417,10 @@ const quotes = [
     .svc-card h3 { font-size: 1.45rem; line-height: 1.15; }
     .svc-card p { font-size: 1.12rem; line-height: 1.4; }
     .extra { margin-top: 1.1rem; font-size: 0.95rem; text-wrap: balance; }
+    .svc-lead, .svc-no, .svc-bar, .svc-tags, .svc-card::after { display: none; }
+    .svc-go { display: none; }
+    .svc-ic { outline-offset: 0.25rem; }
+    .extra { gap: 0.35rem; } .extra span { flex-basis: 100%; text-align: center; margin: 0; } .extra b { padding: 0.2rem 0.65rem; }
 
     /* Echipa: a fanned deck (Cata 29 Nov: not like the recommendations). --d = depth in the stack, 0 = top;
        the cards behind fan out to the right, smaller and turned; the thrown card's drag is set inline */

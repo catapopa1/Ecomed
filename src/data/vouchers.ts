@@ -61,7 +61,8 @@ export interface Voucher {
   /** As numbered by the owner: '1'…'19', '4.1', 'VIP1', 'VIP2'. */
   id: string;
   group: GroupId;
-  /** Order inside the group (as on the social slides). */
+  /** Order inside the group (as on the social slides), except: the first one is always the voucher whose drawing
+   *  the group's design uses, so opening a group starts on the same picture (Cata 30 Nov: corp → 3, durere → 15, recuperare → 18). */
   order: number;
   /** Small label above "VOUCHER" on the front. */
   line: 'BEAUTY' | 'RECUPERARE' | 'VIP';
@@ -107,7 +108,7 @@ const CRIO: OptionLine = { name: 'Crioterapie' };
 export const VOUCHERS: Voucher[] = [
   // ── 1 · Pachete pentru corp ────────────────────────────────────────────────
   {
-    id: '1', group: 'corp', order: 1, line: 'BEAUTY',
+    id: '1', group: 'corp', order: 2, line: 'BEAUTY',
     title: 'Pachet anticelulitic', subtitle: 'Zona abdominală', cardTitle: 'Anticelulitic · abdomen',
     includesLabel: 'Pachetul include',
     services: [
@@ -120,7 +121,7 @@ export const VOUCHERS: Voucher[] = [
     images: img('Pachet 1', 'pachet1', '1'),
   },
   {
-    id: '2', group: 'corp', order: 2, line: 'BEAUTY',
+    id: '2', group: 'corp', order: 3, line: 'BEAUTY',
     title: 'Pachet anticelulitic', subtitle: 'Zona abdominală · cu masaj anticelulitic', cardTitle: 'Abdomen + masaj',
     includesLabel: 'Pachetul include',
     services: [
@@ -134,7 +135,7 @@ export const VOUCHERS: Voucher[] = [
     images: img('Pachet 2', 'pachet2', '2'),
   },
   {
-    id: '3', group: 'corp', order: 3, line: 'BEAUTY',
+    id: '3', group: 'corp', order: 1, line: 'BEAUTY',
     title: 'Pachet anticelulitic', subtitle: 'Fese și coapse', cardTitle: 'Fese și coapse',
     includesLabel: 'Pachetul include',
     services: [
@@ -284,7 +285,7 @@ export const VOUCHERS: Voucher[] = [
 
   // ── 5 · Durere de călcâi, articulații sau coloană ──────────────────────────
   {
-    id: '10', group: 'durere', order: 1, line: 'RECUPERARE',
+    id: '10', group: 'durere', order: 2, line: 'RECUPERARE',
     title: 'Durere de călcâi', subtitle: 'Pinteni calcaneeni și fasciită plantară', cardTitle: 'Durere de călcâi',
     includesLabel: 'Ședința include',
     services: [
@@ -295,7 +296,7 @@ export const VOUCHERS: Voucher[] = [
     images: img('Pachet 10', 'pachet10', '10'),
   },
   {
-    id: '14', group: 'durere', order: 2, line: 'RECUPERARE',
+    id: '14', group: 'durere', order: 3, line: 'RECUPERARE',
     title: 'Luxații și traumatisme', subtitle: 'Terapie combinată pentru ameliorarea durerii', cardTitle: 'Luxații și traumatisme',
     includesLabel: 'Ședința include',
     services: [{ name: 'Terapie Deep Oscillation' }, { name: 'Crioterapie' }, { name: 'Laser terapie' }],
@@ -304,7 +305,7 @@ export const VOUCHERS: Voucher[] = [
     todo: ['No session duration printed on the voucher.'],
   },
   {
-    id: '15', group: 'durere', order: 3, line: 'RECUPERARE',
+    id: '15', group: 'durere', order: 1, line: 'RECUPERARE',
     title: 'Dureri articulare și de coloană', subtitle: 'Fiziokinetoterapie', cardTitle: 'Dureri articulare și de coloană',
     includesLabel: 'Afecțiuni tratate',
     conditions: [
@@ -317,7 +318,7 @@ export const VOUCHERS: Voucher[] = [
 
   // ── 6 · Recuperare după leziune sau operație ───────────────────────────────
   {
-    id: '16', group: 'recuperare', order: 1, line: 'RECUPERARE',
+    id: '16', group: 'recuperare', order: 2, line: 'RECUPERARE',
     title: 'Nevralgie și pareză facială', subtitle: 'Tratamente combinate', cardTitle: 'Nevralgie și pareză facială',
     includesLabel: 'Pachetul include',
     services: [{ name: 'Tratamente combinate', sessions: 10 }],
@@ -326,7 +327,7 @@ export const VOUCHERS: Voucher[] = [
     todo: ['No session duration and no list of the combined treatments on the voucher.'],
   },
   {
-    id: '17', group: 'recuperare', order: 2, line: 'RECUPERARE',
+    id: '17', group: 'recuperare', order: 3, line: 'RECUPERARE',
     title: 'Rupturi de tendon și mușchi', subtitle: 'Recuperare după leziune', cardTitle: 'Rupturi de tendon și mușchi',
     includesLabel: 'Ședința include',
     // The back lists the conditions under "Ședința include", verbatim:
@@ -336,7 +337,7 @@ export const VOUCHERS: Voucher[] = [
     todo: ['No session duration and no procedure list on the voucher.'],
   },
   {
-    id: '18', group: 'recuperare', order: 3, line: 'RECUPERARE',
+    id: '18', group: 'recuperare', order: 1, line: 'RECUPERARE',
     title: 'Recuperare după operație', subtitle: 'Regenerare post-chirurgicală', cardTitle: 'Recuperare după operație',
     includesLabel: 'Ședința include',
     services: [{ name: 'Tratament post-chirurgical pentru regenerare' }],

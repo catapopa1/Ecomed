@@ -24,6 +24,10 @@ export interface ServicePageData {
   /** the H1 in two parts: the words and the accented rest (together they read as SEO.md's H1) */
   h1: [string, string];
   art: 'familie' | 'kineto' | 'beauty';
+  /** phones: how much the landscape hero drawing is zoomed in (Cata 30 Nov: the heart and the face were too small) */
+  artZoom?: number;
+  /** the point the zoom keeps in place (CSS transform-origin), default centre */
+  artOrigin?: string;
   colour: string; icon: IconName;
   chip: string;
   lead: string;
@@ -44,7 +48,7 @@ export const PAGES: ServicePageData[] = [
     seoTitle: 'Medicină de familie Oradea, adulți și copii | Clinica Ecomed',
     seoDescription: 'Medic de familie în Oradea pentru adulți și copii: consultații, control periodic, prevenție, boli cronice, rețete și trimiteri. Contract cu CAS Bihor.',
     h1: ['Medicină de familie', 'în Oradea, pentru adulți și copii'],
-    art: 'familie', colour: '#7FB0EC', icon: 'stethoscope',
+    art: 'familie', artZoom: 1.8, artOrigin: '50% 62%', colour: '#7FB0EC', icon: 'stethoscope',
     chip: 'Contract cu CAS Bihor',
     lead: 'Medicul care vă cunoaște pe dumneavoastră și familia: consultații, prevenție, investigații în clinică și îndrumare către specialist atunci când este nevoie.',
     tags: ['Adulți și copii', 'Ecografie în clinică', 'Programare telefonică'],
@@ -147,7 +151,7 @@ export const PAGES: ServicePageData[] = [
     seoTitle: 'Terapii beauty pentru corp și față Oradea | Clinica Ecomed',
     seoDescription: 'Terapii beauty în Oradea, fără ace și fără bisturiu: tratament anticelulitic, remodelare abdominală, lifting facial, cuperoză, cearcăne și terapie laser.',
     h1: ['Terapii beauty pentru corp și față', 'în Oradea'],
-    art: 'beauty', colour: '#FF9C7E', icon: 'sparkles',
+    art: 'beauty', artZoom: 1.25, colour: '#FF9C7E', icon: 'sparkles',
     chip: 'Fără ace și fără bisturiu',
     lead: 'Proceduri pentru corp și față, cu aparatură și mâini atente: remodelare corporală, tratamente faciale și pachete pe care le puteți face cadou.',
     tags: ['Corp și față', 'Pachete pe ședințe', 'Voucher cadou'],

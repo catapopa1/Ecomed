@@ -1,0 +1,16 @@
+{
+  "name": "Clinica Ecomed - Dr. Alina Teușdea",
+  "short_name": "Dr. Teușdea",
+  "description": "Medic de familie și recuperare medicală în Oradea",
+  "lang": "ro",
+  "start_url": "/",
+  "scope": "/",
+  "display": "browser",
+  "background_color": "#F4F8FD",
+  "theme_color": "#233D63",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
