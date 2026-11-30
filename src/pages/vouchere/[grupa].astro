@@ -1,0 +1,35 @@
+---
+/**
+ * The voucher group pages (E15/E16): one template (GroupPage.astro), one page per group at its slug (vouchers.ts).
+ * Only the groups with copy in voucherPages.ts are built (Cata 30 Nov 2026: Pachete pentru corp first, the other six
+ * once he approves it). WebPage + ItemList of the vouchers with their offers. No breadcrumb.
+ */
+import Base from '../../layouts/Base.astro';
+import GroupPage from '../../components/vouchere/GroupPage.astro';
+import { webPage, SITE_URL } from '../../data/schema';
+import { GROUPS, vouchersIn, type GroupId } from '../../data/vouchers';
+import { GROUP_COPY } from '../../data/voucherPages';
+
+export function getStaticPaths() {
+  return GROUPS.filter((g) => GROUP_COPY[g.id]).map((g) => ({ params: { grupa: g.slug.split('/')[2] }, props: { id: g.id } }));
+}
+const { id } = Astro.props as { id: GroupId };
+const g = GROUPS.find((x) => x.id === id)!;
+const c = GROUP_COPY[id]!;
+const page = webPage(g.slug, c.seoTitle, c.seoDescription);
+const list = {
+  '@type': 'ItemList',
+  name: g.title,
+  itemListElement: vouchersIn(id).map((v, i) => ({
+    '@type': 'ListItem', position: i + 1,
+    item: {
+      '@type': 'Offer', name: `${v.title} · ${v.subtitle}`, url: new URL(`${g.slug}#pachete`, SITE_URL).href,
+      ...(v.price !== null ? { price: v.promo?.type === 'discount' ? v.promo.price : v.price, priceCurrency: 'RON' } : {}),
+      seller: { '@id': `${SITE_URL}#clinic` },
+    },
+  })),
+};
+---
+<Base intro title={c.seoTitle} description={c.seoDescription} schema={[page, list]}>
+  <GroupPage group={id} />
+</Base>

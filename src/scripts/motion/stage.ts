@@ -278,6 +278,19 @@ export function buildStage(root: ParentNode = document) {
       wall.dataset.end = String(t + len);
       t += len;
     });
+    // the voucher wheel (group pages, Cata 30 Nov 2026): the cards ride a big circle; one stop per card, so one scroll
+    // gesture turns it by exactly one card (phones: one swipe). The wheel draws itself from `wheel:p` (GroupPage.astro)
+    s.querySelectorAll<HTMLElement>('[data-wheel]').forEach((wh) => {
+      const n = wh.querySelectorAll('[data-card]').length;
+      if (n < 2) return;
+      const STEP = 0.9, w = { p: 0 };
+      const put = () => wh.dispatchEvent(new CustomEvent('wheel:p', { detail: w.p }));
+      tl.fromTo(w, { p: 0 }, { p: n - 1, duration: (n - 1) * STEP, ease: 'none', onUpdate: put, immediateRender: false }, t);
+      const times = Array.from({ length: n }, (_, k) => t + k * STEP);
+      stops.push(...times.slice(1));
+      wh.dataset.times = times.map((x) => x.toFixed(4)).join(',');
+      t += (n - 1) * STEP;
+    });
     // sideways track
     s.querySelectorAll<HTMLElement>('[data-htrack]').forEach((track) => {
       const view = track.parentElement!, pcs = getComputedStyle(view);
@@ -388,6 +401,9 @@ export function stagePaging(): { stops: number[]; range: [number, number]; free:
   const y = (t: number) => st!.start + t * stageVh;
   return { stops: tStops.map(y), range: [st.start, st.end], free: tFree.map(([a, b]) => [y(a), y(b)]), walls: tWalls.map(y) };
 }
+
+/** a page asks to glide to a time of the stage's timeline (the voucher wheel: a click on a side card) */
+addEventListener('stage-to', (e) => { if (st) pageTo(st.start + (e as CustomEvent<number>).detail * stageVh); });
 
 let jump: ((e: MouseEvent) => void) | null = null;
 let footST: ScrollTrigger | null = null, footIn: ScrollTrigger | null = null;
