@@ -1,27 +1,24 @@
 /**
  * Site identity icons from one SVG mark: favicon.svg, favicon.ico (16+32+48), apple-touch-icon.png (180),
  * icon-192.png, icon-512.png, icon-maskable-512.png. Run: node scripts/site-icons.mjs
- * Mark: the stethoscope disc from Medicină de familie on a navy tile (Cata 30 Nov). Text logo stays until T6.
+ * Mark: the Medicină de familie stethoscope in navy on a light blue tile (Cata 2 Dec; was a navy tile, 30 Nov). Text logo stays until T6.
  */
 import sharp from 'sharp';
 import { writeFileSync } from 'node:fs';
 
-const NAVY = '#233D63', NAVY_700 = '#2A4774', NAVY_900 = '#16243D';
+const NAVY_900 = '#16243D', SKY_200 = '#C4DCF4', SKY_400 = '#8DB9EC';
 
-/** the mark on a 64 grid (Cata 30 Nov: the Medicină de familie disc, a navy stethoscope on a sky circle, on a navy tile);
- *  `full` = square bleed (apple / maskable), `scale` shrinks the disc (maskable safe zone) */
+/** the mark on a 64 grid (Cata 2 Dec: full light blue): a navy stethoscope on a sky tile, no navy any more;
+ *  `full` = square bleed (apple / maskable), `scale` shrinks the stethoscope (maskable safe zone) */
 const STETHO = '<path d="M11 2v2M5 2v2M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/>';
 const mark = ({ full = false, scale = 1 } = {}) => {
-  const r = 20 * scale, k = 1.2 * scale, o = 32 - 12 * k;
+  const k = 1.75 * scale, o = 32 - 11 * k;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${NAVY_700}"/><stop offset="1" stop-color="${NAVY}"/></linearGradient>
-    <radialGradient id="d" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#A9CBEE"/><stop offset="1" stop-color="#7FB0EC"/></radialGradient>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${SKY_200}"/><stop offset="1" stop-color="${SKY_400}"/></linearGradient>
   </defs>
   <rect width="64" height="64" rx="${full ? 0 : 14}" fill="url(#g)"/>
-  <circle cx="32" cy="32" r="${r + 2.2 * scale}" fill="#7FB0EC" opacity="0.28"/>
-  <circle cx="32" cy="32" r="${r}" fill="url(#d)"/>
-  <g transform="translate(${o} ${o}) scale(${k})" fill="none" stroke="${NAVY_900}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${STETHO}</g>
+  <g transform="translate(${o} ${o + 0.5 * k}) scale(${k})" fill="none" stroke="${NAVY_900}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${STETHO}</g>
 </svg>`;
 };
 
