@@ -1,0 +1,12 @@
+---
+/**
+ * /politica-de-confidentialitate/: Politica de confidențialitate (SEO.md §18). Links out: cookie policy, Contact.
+ * WebPage + BreadcrumbList (no visible breadcrumb). Copy in src/data/legal.ts, layout in LegalArticle.astro.
+ */
+import Base from '../../layouts/Base.astro';
+import LegalArticle from '../../components/LegalArticle.astro';
+import { privacyPolicy as doc, legalSchema } from '../../data/legal';
+---
+<Base title={doc.metaTitle} description={doc.metaDescription} schema={legalSchema(doc)}>
+  <LegalArticle doc={doc} />
+</Base>

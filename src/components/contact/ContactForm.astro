@@ -1,0 +1,350 @@
+---
+/**
+ * The Contact request form (E20, 2 Dec 2026): a short conversation, one question per card, not a normal form.
+ *   1 De ce aveți nevoie? (5 tiles; a tap moves on) · 2 name · 3 e-mail · 4 phone · 5 check + consent + send
+ * Back on every step, "Modificați" beside every answer on the last one, a progress bar, Enter = next,
+ * focus moves to each new question and a live region announces it.
+ * Deep links preselect the need and start at the name: /contact/?nevoie=medicina|kineto|beauty|informatii|vouchere.
+ * No JS: every question shows at once as a plain form that posts to /contact.php, which redirects back with
+ * ?trimis=1 or ?eroare=1. Server rules mirror the ones here (public/contact.php).
+ */
+import Icon, { type IconName } from '../ui/Icon.astro';
+import { site } from '../../data/site';
+
+const NEEDS: { v: string; slug: string; icon: IconName; d: string }[] = [
+  { v: 'Medicină de familie', slug: 'medicina', icon: 'stethoscope', d: 'Consultație, înscriere, transfer' },
+  { v: 'Kinetoterapie', slug: 'kineto', icon: 'movement', d: 'Recuperare, la clinică sau acasă' },
+  { v: 'Terapii beauty', slug: 'beauty', icon: 'sparkles', d: 'Corp și față' },
+  { v: 'Vouchere', slug: 'vouchere', icon: 'gift', d: 'Un pachet pentru dumneavoastră sau cadou' },
+  { v: 'Informații', slug: 'informatii', icon: 'info', d: 'Orice altă întrebare' },
+];
+const STEPS = 5;
+/** uid: prefix for element ids, so the form can sit on the page twice (desktop hero, and its own phone scene) */
+interface Props { uid?: string; id?: string; class?: string }
+const { uid = 'cf', id, class: cls } = Astro.props;
+const ONE: { n: string; step: number; q: string; label: string; icon: IconName; hint: string; attrs: Record<string, string> }[] = [
+  { n: 'name', step: 1, q: 'Cum vă numiți?', label: 'Nume și prenume', icon: 'user', hint: 'Numele cu care faceți programarea.', attrs: { type: 'text', autocomplete: 'name', autocapitalize: 'words', maxlength: '100' } },
+  { n: 'email', step: 2, q: 'Pe ce adresă de e-mail vă putem scrie?', label: 'E-mail', icon: 'mail', hint: 'Doar ca să vă putem răspunde.', attrs: { type: 'email', inputmode: 'email', autocomplete: 'email', autocapitalize: 'off', spellcheck: 'false', maxlength: '150' } },
+  { n: 'phone', step: 3, q: 'La ce număr vă putem suna?', label: 'Telefon', icon: 'phone', hint: 'Vă sunăm în programul clinicii.', attrs: { type: 'tel', inputmode: 'tel', autocomplete: 'tel', maxlength: '20', placeholder: '07xx xxx xxx' } },
+];
+---
+<form id={id} class:list={['cf liquid', cls]} action="/contact.php" method="post" novalidate data-cf>
+  <span class="cf-deco" aria-hidden="true"><i></i><i></i></span>
+  <div class="cf-top" aria-hidden="true">
+    <span class="cf-count">Pasul <b data-cf-n>1</b> din {STEPS}</span>
+    <span class="cf-bar"><i data-cf-bar></i></span>
+  </div>
+  <div class="cf-trail" aria-hidden="true" data-cf-trail></div>
+  <p class="sr-only" aria-live="polite" data-cf-live></p>
+
+  <!-- bots fill every field; people never see this one -->
+  <div class="cf-hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off" /></label></div>
+  <input type="hidden" name="t" value="" />
+
+  <div class="cf-steps">
+    <fieldset class="cf-step" data-step="0">
+      <legend class="cf-q" tabindex="-1">De ce aveți nevoie?</legend>
+      <div class="cf-tiles">
+        {NEEDS.map((n) => (
+          <label class="cf-tile" data-slug={n.slug}>
+            <input type="radio" name="need" value={n.v} required />
+            <span class="cf-ti"><Icon name={n.icon} size="1.85rem" stroke={1.9} /></span>
+            <span class="cf-tt"><b>{n.v}</b><small>{n.d}</small></span>
+          </label>
+        ))}
+      </div>
+      <p class="cf-err" id={`${uid}-err-need`} data-err="need"></p>
+    </fieldset>
+
+    {ONE.map((o) => (
+      <div class="cf-step cf-one" data-step={o.step} role="group" aria-labelledby={`${uid}-q-${o.n}`}>
+        <span class="cf-big" aria-hidden="true"><Icon name={o.icon} size="1.8rem" stroke={1.9} /></span>
+        <p class="cf-q" id={`${uid}-q-${o.n}`} tabindex="-1">{o.q}</p>
+        <label class="cf-l" for={`${uid}-${o.n}`}>{o.label}</label>
+        <input class="cf-in" id={`${uid}-${o.n}`} name={o.n} required aria-describedby={`${uid}-hint-${o.n} ${uid}-err-${o.n}`} {...o.attrs} />
+        <p class="cf-hint" id={`${uid}-hint-${o.n}`}>{o.hint}</p>
+        <p class="cf-err" id={`${uid}-err-${o.n}`} data-err={o.n}></p>
+      </div>
+    ))}
+
+    <fieldset class="cf-step" data-step="4">
+      <legend class="cf-q" tabindex="-1">Verificați și trimiteți</legend>
+      <dl class="cf-sum" data-cf-sum>
+        {[['need', 'Aveți nevoie de', 0], ['name', 'Nume', 1], ['email', 'E-mail', 2], ['phone', 'Telefon', 3]].map(([k, t, s]) => (
+          <div><dt>{t}</dt><dd data-sum={k}></dd><button type="button" class="cf-edit" data-goto={s}>Modificați</button></div>
+        ))}
+      </dl>
+      <label class="cf-ok">
+        <input type="checkbox" name="consent" value="1" required aria-describedby={`${uid}-err-consent`} />
+        <span class="cf-box" aria-hidden="true"><Icon name="check" size="0.95rem" stroke={3} /></span>
+        <span>Sunt de acord ca clinica să folosească aceste date ca să mă contacteze. Detalii în <a href="/politica-de-confidentialitate/">Politica de confidențialitate</a>.</span>
+      </label>
+      <p class="cf-err" id={`${uid}-err-consent`} data-err="consent"></p>
+    </fieldset>
+  </div>
+
+  <div class="cf-nav">
+    <button type="button" class="cf-btn cf-back" data-cf-back><Icon name="arrow-left" size="1.1rem" stroke={2.2} /> Înapoi</button>
+    <button type="submit" class="cf-btn cf-next" data-cf-next><span data-cf-next-l>Trimiteți</span> <Icon name="arrow" size="1.1rem" stroke={2.2} /></button>
+  </div>
+
+  <div class="cf-end" data-cf-done hidden tabindex="-1">
+    <span class="cf-mark"><Icon name="check" size="2rem" stroke={2.6} /></span>
+    <h2>Mulțumim!</h2>
+    <p>Am primit cererea dumneavoastră. Vă contactăm cât mai curând, în programul clinicii.</p>
+    <p class="cf-small">Dacă este urgent, sunați-ne la <a href={site.phoneHref}>{site.phone}</a>.</p>
+  </div>
+  <div class="cf-end" data-cf-fail hidden tabindex="-1">
+    <span class="cf-mark warn"><Icon name="phone" size="1.8rem" stroke={2.2} /></span>
+    <h2>Cererea nu a putut fi trimisă</h2>
+    <p>Ne pare rău. Vă rugăm să ne sunați la <a href={site.phoneHref}>{site.phone}</a> sau să încercați din nou peste câteva minute.</p>
+    <button type="button" class="cf-btn cf-next" data-cf-retry>Încercați din nou</button>
+  </div>
+</form>
+
+<script>
+  const RULES: Record<string, (v: string) => string> = {
+    name: (v) => (v.trim().length >= 2 ? '' : 'Scrieți numele dumneavoastră.'),
+    email: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? '' : 'Adresa de e-mail nu pare corectă.'),
+    phone: (v) => {
+      const d = (v.match(/\d/g) ?? []).length;
+      return d >= 9 && d <= 15 && /^[\d\s+().-]+$/.test(v.trim()) ? '' : 'Numărul de telefon nu pare corect.';
+    },
+  };
+  const QS = ['need', 'name', 'email', 'phone', 'consent'];
+
+  document.querySelectorAll<HTMLFormElement>('[data-cf]').forEach((form) => {
+    const steps = [...form.querySelectorAll<HTMLElement>('.cf-step')];
+    const $ = <T extends HTMLElement>(s: string) => form.querySelector<T>(s)!;
+    const back = $<HTMLButtonElement>('[data-cf-back]'), next = $<HTMLButtonElement>('[data-cf-next]');
+    const nextL = $('[data-cf-next-l]'), live = $('[data-cf-live]'), bar = $('[data-cf-bar]'), num = $('[data-cf-n]');
+    const done = $('[data-cf-done]'), fail = $('[data-cf-fail]'), trail = $('[data-cf-trail]');
+    const field = (n: string) => form.elements.namedItem(n) as HTMLInputElement | RadioNodeList;
+    const val = (n: string) => String((field(n) as HTMLInputElement).value ?? '');
+    let cur = 0, sending = false, editing = false;   // editing: came from "Modificați", so Continue goes back to the check
+
+    form.classList.add('is-steps');
+    (form.elements.namedItem('t') as HTMLInputElement).value = String(Date.now());
+
+    const setErr = (n: string, msg: string) => {
+      const p = form.querySelector<HTMLElement>(`[data-err="${n}"]`);
+      if (p) p.textContent = msg;
+      const el = form.querySelector<HTMLInputElement>(`[name="${n}"]:not([type=radio])`);
+      el?.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    };
+    const check = (i: number) => {
+      const n = QS[i];
+      let msg = '';
+      if (n === 'need') msg = val('need') ? '' : 'Alegeți una dintre variante.';
+      else if (n === 'consent') msg = (field('consent') as HTMLInputElement).checked ? '' : 'Avem nevoie de acordul dumneavoastră ca să vă putem răspunde.';
+      else msg = RULES[n](val(n));
+      setErr(n, msg);
+      return !msg;
+    };
+    const fillSum = () => ['need', 'name', 'email', 'phone'].forEach((k) => ($(`[data-sum="${k}"]`).textContent = val(k).trim()));
+
+    const go = (i: number, focus = true) => {
+      const dir = i >= cur ? 1 : -1;
+      cur = i;
+      steps.forEach((s, k) => { s.toggleAttribute('data-on', k === i); s.style.setProperty('--dir', String(dir)); });
+      back.hidden = i === 0;
+      next.hidden = i === 0;   // the tiles move on by themselves (Cata 2 Dec: no Continuați here after coming back)
+      if (i === steps.length - 1) editing = false;
+      nextL.textContent = i === steps.length - 1 ? 'Trimiteți' : editing ? 'Înapoi la verificare' : 'Continuați';
+      num.textContent = String(i + 1);
+      bar.style.setProperty('--p', String((i + 1) / steps.length));
+      if (i === steps.length - 1) fillSum();
+      /* the answers so far, as small chips under the progress (not on the check step, which lists them all) */
+      trail.replaceChildren(...(i < steps.length - 1 ? ['need', 'name', 'email'].slice(0, i) : []).map((k) => val(k).trim()).filter(Boolean).map((t) => Object.assign(document.createElement('span'), { textContent: t })));
+      const q = steps[i].querySelector<HTMLElement>('.cf-q')!;
+      live.textContent = `Pasul ${i + 1} din ${steps.length}: ${q.textContent}`;
+      if (!focus) return;
+      const input = steps[i].querySelector<HTMLInputElement>('.cf-in');
+      (input ?? steps[i].querySelector<HTMLInputElement>('input:checked') ?? q).focus({ preventScroll: true });
+    };
+
+    /* a tap or click on a tile moves on; arrow keys only change the choice (then Continuați / Enter) */
+    let tapped = 0;
+    form.querySelectorAll<HTMLElement>('.cf-tile').forEach((t) => t.addEventListener('pointerdown', () => (tapped = Date.now())));
+    form.querySelectorAll<HTMLInputElement>('[name="need"]').forEach((r) => r.addEventListener('click', () => {
+      setErr('need', '');
+      if (Date.now() - tapped < 1500) window.setTimeout(() => go(editing ? steps.length - 1 : 1), 260);
+      else next.hidden = false;   // chosen with the arrow keys: Continuați (or Enter) moves on
+    }));
+    form.querySelectorAll<HTMLInputElement>('.cf-in').forEach((el) => el.addEventListener('input', () => el.getAttribute('aria-invalid') === 'true' && check(QS.indexOf(el.name))));
+    back.addEventListener('click', () => go(Math.max(0, cur - 1)));
+    form.querySelectorAll<HTMLButtonElement>('[data-goto]').forEach((b) => b.addEventListener('click', () => { editing = true; go(+b.dataset.goto!); }));
+
+    const show = (panel: HTMLElement) => {
+      form.classList.add('is-end');
+      panel.hidden = false;
+      panel.focus({ preventScroll: true });
+    };
+
+    async function send() {
+      if (sending) return;
+      sending = true;
+      next.disabled = true;
+      nextL.textContent = 'Se trimite…';
+      const body = Object.fromEntries(['need', 'name', 'email', 'phone', 'website', 't'].map((k) => [k, val(k).trim()]));
+      try {
+        const r = await fetch(form.action, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ ...body, consent: true }),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.ok) {
+          show(done);
+        } else if (r.status === 422 && j.fields) {
+          Object.entries(j.fields as Record<string, string>).forEach(([k, m]) => setErr(k, m));
+          go(QS.findIndex((k) => k in j.fields));
+        } else show(fail);
+      } catch { show(fail); }
+      sending = false;
+      next.disabled = false;
+      nextL.textContent = 'Trimiteți';
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!check(cur)) { steps[cur].querySelector<HTMLElement>('.cf-in, input')?.focus(); return; }
+      if (cur < steps.length - 1) go(editing ? steps.length - 1 : cur + 1);
+      else send();
+    });
+    $('[data-cf-retry]').addEventListener('click', () => {
+      fail.hidden = true;
+      form.classList.remove('is-end');
+      go(steps.length - 1);
+    });
+
+    /* deep link (?nevoie=…) and the no-JS round trip (?trimis=1 / ?eroare=1) */
+    const q = new URLSearchParams(location.search);
+    if (q.has('trimis')) { show(done); return; }
+    if (q.has('eroare')) { show(fail); return; }
+    const pre = form.querySelector<HTMLInputElement>(`[data-slug="${q.get('nevoie')}"] input`);
+    if (pre) { pre.checked = true; go(1, false); } else go(0, false);
+  });
+</script>
+
+<style>
+  .cf { --pad: 1.8rem; position: relative; overflow: hidden; display: flex; flex-direction: column; border-radius: var(--radius-xl); padding: var(--pad); color: var(--color-navy-900); --lg-fill: rgb(255 255 255 / 0.62); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .cf-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+  /* progress: only with JS */
+  .cf-top { display: none; }
+  /* two soft colour glows inside the card (sky top right, peach bottom left), behind everything */
+  .cf-deco { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  .cf-deco i { position: absolute; border-radius: 50%; filter: blur(2.5rem); }
+  .cf-deco i:first-child { width: 22rem; height: 16rem; right: -6rem; top: -6rem; background: rgb(169 203 238 / 0.6); }
+  .cf-deco i:last-child { width: 18rem; height: 14rem; left: -6rem; bottom: -6rem; background: rgb(255 213 138 / 0.45); }
+  .is-steps .cf-top { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.8rem; font-size: var(--text-small); color: var(--color-navy); }
+  .cf-count b { font-weight: 600; color: var(--color-navy-900); }
+  .cf-bar { flex: 1; height: 0.35rem; border-radius: 999px; background: rgb(22 36 61 / 0.1); overflow: hidden; }
+  .cf-bar i { display: block; height: 100%; width: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--color-sky-500), var(--color-orange)); transform-origin: left; transform: scaleX(var(--p, 0.2)); transition: transform 600ms var(--ease-out); }
+
+  .cf-trail { display: flex; flex-wrap: wrap; gap: 0.4rem; min-height: 1.9rem; margin-bottom: 0.6rem; }
+  .cf-trail:empty { display: none; }
+  .cf-trail :global(span) { display: inline-flex; align-items: center; min-height: 1.9rem; padding: 0 0.75rem; border-radius: 999px; background: rgb(22 36 61 / 0.07); font-size: var(--text-small); font-weight: 500; color: var(--color-navy); animation: cf-chip 400ms var(--ease-out) both; }
+  @keyframes cf-chip { from { opacity: 0; transform: scale(0.9); } }
+  fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+  .cf-step + .cf-step { margin-top: 2rem; }   /* no JS: all questions stacked */
+  .cf-q { padding: 0; margin-bottom: 0.9rem; font-size: var(--text-h3); line-height: var(--text-h3--line-height); letter-spacing: var(--text-h3--letter-spacing); font-weight: 600; outline: none; }
+
+  /* one question at a time; the new one slides in from the side it comes from */
+  /* every step fills the card; the one-question steps sit centred in it */
+  .is-steps .cf-steps { flex: 1; display: grid; min-height: 0; }
+  .is-steps .cf-step { grid-area: 1 / 1; margin: 0; display: none; }
+  .is-steps .cf-step[data-on] { display: flex; flex-direction: column; animation: cf-in 480ms var(--ease-out) both; }
+  .is-steps .cf-one[data-on] { justify-content: center; align-items: center; text-align: center; padding-bottom: 1rem; }
+  .is-steps .cf-one .cf-big { margin-bottom: 1.1rem; }
+  .cf-big { display: none; }
+  .is-steps .cf-big { display: grid; place-items: center; width: 4.6rem; height: 4.6rem; border-radius: 50%; color: var(--color-navy-900);
+    background: linear-gradient(150deg, #fff, var(--color-sky-200)); box-shadow: 0 0 0 0.7rem rgb(169 203 238 / 0.3), 0 1rem 2rem -1rem rgb(22 36 61 / 0.45); }
+  .is-steps .cf-one .cf-in { max-width: 26rem; text-align: center; }
+  .is-steps .cf-one .cf-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .cf-hint { margin: 0.7rem 0 0; font-size: var(--text-small); color: var(--color-navy); }
+  @keyframes cf-in { from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 1.6rem)); } }
+
+  .cf-tiles { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 0.7rem; }
+  .cf-tile:last-child { grid-column: 1 / -1; }
+  .cf-tile { position: relative; display: flex; align-items: center; gap: 1rem; min-height: 3.7rem; padding: 0.6rem 1rem; border-radius: var(--radius-md); cursor: pointer;
+    background: rgb(255 255 255 / 0.7); box-shadow: inset 0 0 0 1px rgb(94 147 214 / 0.28), 0 6px 18px -12px rgb(22 36 61 / 0.4);
+    transition: background-color 220ms var(--ease-out), box-shadow 220ms var(--ease-out), transform 220ms var(--ease-out); -webkit-tap-highlight-color: transparent; }
+  .cf-tile input { position: absolute; opacity: 0; pointer-events: none; }
+  .cf-ti { flex: none; display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 50%; background: var(--color-sky-100); color: var(--color-navy-900); transition: background-color 220ms, color 220ms; }
+  .cf-tt { display: grid; gap: 0.1rem; min-width: 0; }
+  .cf-tt b { font-weight: 600; font-size: 1.15rem; white-space: nowrap; }
+  .cf-tt small { font-size: 1rem; color: var(--color-navy); line-height: 1.3; }
+  .cf-tile:active { transform: scale(0.98); }
+  .cf-tile:has(input:focus-visible) { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+  .cf-tile:has(input:checked) { background: var(--color-navy-900); color: #fff; box-shadow: 0 10px 24px -12px rgb(22 36 61 / 0.7); }
+  .cf-tile:has(input:checked) small { color: var(--color-sky-200); }
+  .cf-tile:has(input:checked) .cf-ti { background: var(--color-orange); color: var(--color-navy-900); }
+  @media (hover: hover) { .cf-tile:hover:not(:has(input:checked)) { background: #fff; box-shadow: inset 0 0 0 1.5px var(--color-sky-500), 0 10px 22px -14px rgb(22 36 61 / 0.5); } }
+
+  .cf-l { display: block; margin-bottom: 0.45rem; font-size: var(--text-small); font-weight: 500; color: var(--color-navy); }
+  .cf-in { width: 100%; min-height: max(48px, 3.6rem); padding: 0 1.1rem; border-radius: var(--radius-md); border: 0; background: #fff;
+    box-shadow: inset 0 0 0 1.5px rgb(94 147 214 / 0.45); font: inherit; font-size: max(16px, 1.2rem); color: var(--color-navy-900); transition: box-shadow 200ms; }
+  .cf-in::placeholder { color: rgb(35 61 99 / 0.45); }
+  .cf-in:focus { outline: none; box-shadow: inset 0 0 0 2px var(--color-sky-500), 0 0 0 4px rgb(94 147 214 / 0.2); }
+  .cf-in[aria-invalid='true'] { box-shadow: inset 0 0 0 2px #C2410C; }
+  .cf-err { min-height: 1.4rem; margin: 0.5rem 0 0; font-size: var(--text-small); font-weight: 500; color: #B4400B; }
+  .cf-err:empty { visibility: hidden; }
+
+  .cf-sum { display: none; margin: 0 0 0.9rem; }
+  .is-steps .cf-sum { display: grid; gap: 0.15rem; }
+  .cf-sum div { display: grid; grid-template-columns: 9rem 1fr auto; align-items: center; gap: 0.8rem; min-height: 2.5rem; padding: 0.1rem 0; border-bottom: 1px solid rgb(94 147 214 / 0.22); }
+  .cf-sum dt { font-size: var(--text-small); color: var(--color-navy); }
+  .cf-sum dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+  .cf-edit { min-height: 44px; padding: 0 0.4rem; border: 0; background: none; font: inherit; font-size: var(--text-small); font-weight: 500; color: var(--color-sky-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+  .cf-ok { display: flex; gap: 0.8rem; align-items: flex-start; cursor: pointer; font-size: 0.95rem; line-height: 1.5; color: var(--color-navy); }
+  .cf-ok input { position: absolute; opacity: 0; }
+  .cf-box { flex: none; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; margin-top: 0.05rem; border-radius: 0.45rem; background: #fff; box-shadow: inset 0 0 0 1.5px var(--color-sky-500); color: transparent; transition: background-color 180ms, color 180ms; }
+  .cf-ok input:checked + .cf-box { background: var(--color-navy-900); box-shadow: none; color: #fff; }
+  .cf-ok input:focus-visible + .cf-box { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+  .cf-ok a { color: var(--color-sky-ink); font-weight: 500; }
+
+  .cf-nav { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: auto; padding-top: 1rem; }
+  .cf-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem; min-height: max(48px, 3.3rem); padding: 0 1.5rem; border-radius: 999px; border: 0;
+    font: inherit; font-weight: 500; font-size: 1.02rem; cursor: pointer; transition: transform 200ms var(--ease-out), background-color 200ms; -webkit-tap-highlight-color: transparent; }
+  .cf-btn:active { transform: scale(0.97); }
+  .cf-btn[hidden] { display: none; }
+  .cf-back { padding: 0 1rem; background: none; color: var(--color-navy); }
+  .cf-next { margin-left: auto; background: var(--color-navy-900); color: #fff; box-shadow: 0 10px 24px -12px rgb(22 36 61 / 0.7); }
+  .cf-next:disabled { opacity: 0.7; cursor: progress; }
+  @media (hover: hover) { .cf-back:hover { color: var(--color-navy-900); background: rgb(255 255 255 / 0.5); } .cf-next:hover { background: var(--color-navy-700); } }
+
+  /* the end: thanks, or the call-us fallback, in place of the questions */
+  .is-end > :not(.cf-end, .sr-only, .cf-deco) { display: none !important; }
+  .cf-end { flex: 1; display: grid; justify-items: center; align-content: center; gap: 0.8rem; min-height: 24rem; text-align: center; outline: none; animation: cf-pop 600ms var(--ease-out) both; }
+  .cf-end[hidden] { display: none; }
+  .cf-end h2 { font-size: var(--text-h2); line-height: var(--text-h2--line-height); letter-spacing: var(--text-h2--letter-spacing); }
+  .cf-end p { margin: 0; max-width: 26rem; font-size: 1.05rem; color: var(--color-navy); }
+  .cf-end a { color: var(--color-navy-900); font-weight: 600; white-space: nowrap; }
+  .cf-end .cf-small { font-size: var(--text-small); }
+  .cf-end .cf-next { margin: 0.6rem 0 0; }
+  .cf-mark { display: grid; place-items: center; width: 4.4rem; height: 4.4rem; border-radius: 50%; background: var(--color-navy-900); color: #fff; box-shadow: 0 0 0 0.7rem rgb(94 147 214 / 0.2); }
+  .cf-mark.warn { background: var(--color-orange); color: var(--color-navy-900); box-shadow: 0 0 0 0.7rem rgb(253 158 1 / 0.2); }
+  @keyframes cf-pop { from { opacity: 0; transform: scale(0.96); } }
+
+  @media (max-width: 820px) {
+    .cf { --pad: 1.3rem; border-radius: var(--radius-lg); }
+    .is-steps .cf-top { margin-bottom: 1.2rem; }
+    .is-steps .cf-steps { min-height: 0; }
+    .cf-tiles { grid-template-columns: 1fr; gap: 0.5rem; }
+    .cf-tile { min-height: 3.4rem; padding: 0.5rem 0.85rem; }
+    .cf-tt b { font-size: 1.2rem; }
+    .cf-tt small { font-size: 0.95rem; }
+    .is-steps .cf-big { width: 4rem; height: 4rem; }
+    .cf-ti { width: 3.1rem; height: 3.1rem; }
+    .cf-sum div { grid-template-columns: 1fr auto; gap: 0 0.6rem; padding: 0.4rem 0; }
+    .cf-sum dt { grid-column: 1 / -1; }
+    .cf-end { min-height: 20rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .is-steps .cf-step[data-on], .cf-end { animation: none; }
+    .cf-bar i { transition: none; }
+  }
+</style>

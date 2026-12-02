@@ -29,6 +29,15 @@
         ],
         "createdAt": "2026-11-29T15:30:00.000Z",
         "reason": "Claude: the /servicii/ hero tiles widen on hover (flex-grow) and reveal their details (max-height), an elastic row Cata asked for (29 Nov); 5 small tiles, desktop hover only, off with reduced motion"
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "src/components/Footer.astro"
+        ],
+        "createdAt": "2026-12-02T12:46:46.746Z",
+        "reason": "Cata approved at e4b4e8d (24 Nov): the desktop footer wordmark sunk into the edge with a light crossing it (Chromify footer); pre-existing, not part of this change"
       }
     ]
   }

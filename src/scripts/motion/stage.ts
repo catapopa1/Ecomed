@@ -238,7 +238,8 @@ export function buildStage(root: ParentNode = document) {
   const stage = root.querySelector<HTMLElement>('[data-stage]');
   if (!stage) return;
   stage.classList.add('stage-on');
-  const scenes = [...stage.querySelectorAll<HTMLElement>(':scope > .scene')];
+  // a scene hidden at this screen size (display: none, e.g. Contact's phone-only form scene) is not a scene here
+  const scenes = [...stage.querySelectorAll<HTMLElement>(':scope > .scene')].filter((s) => getComputedStyle(s).display !== 'none');
   const vh = window.innerHeight;
   scenes.forEach((s, i) => { s.style.zIndex = String(i + 1); if (i) gsap.set(s, { visibility: 'hidden' }); });
 
@@ -374,10 +375,25 @@ export function buildStage(root: ParentNode = document) {
   if (stage.hasAttribute('data-stage-footer') && foot) {
     const last = scenes[scenes.length - 1];
     const fs = foot.firstElementChild as HTMLElement, fi = fs.querySelector<HTMLElement>('.section-inner') ?? fs;   // the footer's own Section clips its corners
-    const ft = gsap.timeline({ defaults: { ease: 'none' } })
-      .fromTo(fs, { borderRadius: '2.8rem 2.8rem 0 0', boxShadow: '0 -2.4rem 4rem -1rem rgb(0 0 0 / 0.45)' }, { borderRadius: '0rem 0rem 0 0', boxShadow: '0 0 0 0 rgb(0 0 0 / 0)' }, 0)
-      .fromTo(fi, { y: '9rem', opacity: 0.25 }, { y: 0, opacity: 1 }, 0)
-      .fromTo(last, { scale: 1, borderRadius: '0rem', filter: 'brightness(1)' }, { scale: 0.86, borderRadius: '2.4rem', filter: 'brightness(0.5)' }, 0);
+    // no rounded corners and no shrinking card: the white page showed in the corners (Cata 2 Dec: "looks awful").
+    // Desktop: the last scene stays nearly put (it drifts up at a third of the scroll) and darkens under a black veil
+    // while the footer slides over it with a shadow on its edge. Only transform and opacity move, so it stays smooth
+    // (a filter on a whole screen made phones lag). Phones: plain scroll, the footer's parts come up on their own below.
+    const ft = gsap.timeline({ defaults: { ease: 'none' } });
+    if (innerWidth > 820) {
+      let veil = last.querySelector<HTMLElement>(':scope > .stage-veil');
+      if (!veil) {
+        veil = document.createElement('div');
+        veil.className = 'stage-veil';
+        Object.assign(veil.style, { position: 'absolute', inset: '0', background: '#000', opacity: '0', pointerEvents: 'none', zIndex: '5' });
+        if (getComputedStyle(last).position === 'static') last.style.position = 'relative';
+        last.append(veil);
+      }
+      ft.fromTo(fs, { boxShadow: '0 -2rem 4rem -0.5rem rgb(0 0 0 / 0.55)' }, { boxShadow: '0 0 0 0 rgb(0 0 0 / 0)' }, 0)
+        .fromTo(fi, { y: '9rem', opacity: 0.25 }, { y: 0, opacity: 1 }, 0)
+        .fromTo(last, { y: 0 }, { y: () => innerHeight * 0.66 }, 0)
+        .fromTo(veil, { opacity: 0 }, { opacity: 0.55 }, 0);
+    }
     // phones: the swipe glides there in under a second, so anything tied to the scroll is over before it is seen;
     // once the footer has arrived its parts come up one by one on their own clock (Cata: "add animation on footer entry")
     if (innerWidth <= 820) {
@@ -389,7 +405,7 @@ export function buildStage(root: ParentNode = document) {
           onEnter: () => play.timeScale(1).play(), onLeaveBack: () => play.timeScale(1.8).reverse(), toggleActions: 'none none none none' });
       }
     }
-    footST = ScrollTrigger.create({ trigger: foot, start: 'top bottom', end: 'top top', scrub: 0.14, animation: ft });
+    if (innerWidth > 820) footST = ScrollTrigger.create({ trigger: foot, start: 'top bottom', end: 'top top', scrub: 0.14, animation: ft, invalidateOnRefresh: true });
   }
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__stage = () => ({ stops: tStops, extra: scenes.map((c) => body(c).offsetHeight - vh) });
 }

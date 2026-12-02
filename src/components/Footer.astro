@@ -54,7 +54,7 @@ const links = [...TOP, { href: '/blog/', label: 'Blog' }];
       <div class="fp-bot">
         <div class="fp-bot-t">
           <p>© {year} {site.legal}</p>
-          <p>{LEGAL.map((l) => <a href={l.href}>{l.label}</a>)}</p>
+          <p>{LEGAL.map((l) => <a href={l.href}>{l.label}</a>)}<button type="button" class="fp-ck" data-consent-open>Setări cookie-uri</button></p>
         </div>
         <a class="fp-top" href="#main" aria-label="Înapoi sus" data-to-top><Icon name="arrow" size="1.2rem" stroke={2.2} /></a>
       </div>
@@ -74,6 +74,9 @@ const links = [...TOP, { href: '/blog/', label: 'Blog' }];
 
 <style>
   ul { list-style: none; margin: 0; padding: 0; }
+  /* reopens the cookie banner (consent.ts); looks like the legal links beside it */
+  .fp-ck { display: inline-flex; align-items: center; min-height: 36px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; transition: color 200ms var(--ease-out); }
+  @media (hover: hover) { .fp-ck:hover { color: var(--color-orange-200); } }
   .site-footer :global(.foot > .section-inner) { flex: 1; display: flex; }
   .fp-word { display: none; }
 
@@ -122,7 +125,7 @@ const links = [...TOP, { href: '/blog/', label: 'Blog' }];
       font-size: 0.8rem; color: var(--ink-on-dark-soft); text-align: left; }
     .fp-bot-t { flex: 1; display: grid; gap: 0.1rem; }
     .fp-bot p { margin: 0; }
-    .fp-bot p:last-child { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+    .fp-bot p:last-child { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; }
     .fp-bot-t a { display: inline-flex; align-items: center; min-height: 36px; color: inherit; text-decoration: none; }
     .fp-top { display: grid; place-items: center; flex: none; width: 3rem; height: 3rem; min-width: 44px; min-height: 44px; border-radius: 50%;
       background: rgb(255 255 255 / 0.1); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2); color: var(--color-white); }
@@ -178,7 +181,8 @@ const links = [...TOP, { href: '/blog/', label: 'Blog' }];
     .fp-bot { display: flex; align-items: center; gap: 1.5rem; padding: 1rem 0; border-top: 1px solid rgb(255 255 255 / 0.12); font-size: var(--text-small); color: var(--ink-on-dark-soft); }
     .fp-bot-t { flex: 1; display: flex; justify-content: space-between; align-items: center; gap: 1rem 2rem; flex-wrap: wrap; }
     .fp-bot p { margin: 0; }
-    .fp-bot p:last-child { display: flex; gap: 1.6rem; }
+    .fp-bot p:last-child { display: flex; align-items: center; gap: 1.6rem; }
+    .fp-ck { min-height: 0; }
     .fp-bot-t a { color: inherit; text-decoration: none; transition: color 200ms var(--ease-out); }
     .fp-top { display: grid; place-items: center; flex: none; width: 2.8rem; height: 2.8rem; border-radius: 50%;
       background: rgb(255 255 255 / 0.1); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2); color: var(--color-white); transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out); }

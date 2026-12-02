@@ -1,0 +1,16 @@
+---
+/**
+ * /politica-cookies/: Politica de cookie-uri (SEO.md §19). Links out: privacy policy.
+ * WebPage + BreadcrumbList (no visible breadcrumb). Copy in src/data/legal.ts, layout in LegalArticle.astro.
+ * The button reopens the cookie banner (consent.ts: any [data-consent-open]).
+ */
+import Base from '../../layouts/Base.astro';
+import LegalArticle from '../../components/LegalArticle.astro';
+import Button from '../../components/ui/Button.astro';
+import { cookiePolicy as doc, legalSchema } from '../../data/legal';
+---
+<Base title={doc.metaTitle} description={doc.metaDescription} schema={legalSchema(doc)}>
+  <LegalArticle doc={doc}>
+    <Button slot="action" variant="primary" type="button" data-consent-open>Schimbați setările cookie-uri</Button>
+  </LegalArticle>
+</Base>

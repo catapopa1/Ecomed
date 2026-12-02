@@ -12,6 +12,8 @@ import Icon, { type IconName } from './Icon.astro';
 import { site } from '../../data/site';
 
 interface Props {
+  [attr: `data-${string}` | `aria-${string}`]: unknown;
+  slot?: string;
   variant?: 'call' | 'primary' | 'secondary';
   href?: string;
   icon?: IconName;
@@ -20,7 +22,7 @@ interface Props {
   type?: 'button' | 'submit';
   class?: string;
 }
-const { variant = 'primary', size = 'md', type = 'button', class: cls } = Astro.props;
+const { variant = 'primary', size = 'md', type = 'button', class: cls, href: _h, icon: _i, iconEnd: _ie, slot: _s, ...rest } = Astro.props;   // rest: data-* and aria-* pass through
 const isCall = variant === 'call';
 const href = Astro.props.href ?? (isCall ? site.phoneHref : undefined);
 const icon = Astro.props.icon ?? (isCall ? 'phone' : undefined);
@@ -28,7 +30,7 @@ const iconEnd = Astro.props.iconEnd;
 const hasSlot = Astro.slots.has('default');
 const Tag = href ? 'a' : 'button';
 ---
-<Tag class:list={['btn', 'liquid', `btn-${variant}`, `btn-${size}`, cls]} href={href} type={href ? undefined : type}>
+<Tag class:list={['btn', 'liquid', `btn-${variant}`, `btn-${size}`, cls]} href={href} type={href ? undefined : type} {...rest}>
   {icon && <Icon name={icon} size={size === 'lg' ? '1.3rem' : '1.15rem'} stroke={2} />}
   <span>{hasSlot ? <slot /> : isCall ? site.phone : ''}</span>
   {iconEnd && <Icon name={iconEnd} size="1.15rem" stroke={2} class="end" />}

@@ -30,6 +30,7 @@ export const TOP: (NavLink & { panel?: 'svc' | 'vou'; icon: 'home' | 'heart-puls
 export const LEGAL: NavLink[] = [
   { href: '/politica-de-confidentialitate/', label: 'Politica de confidențialitate' },
   { href: '/politica-cookies/', label: 'Politica de cookie-uri' },
+  { href: '/termeni-si-conditii/', label: 'Termeni și condiții' },
 ];
 
 const strip = (p: string) => (p !== '/' && p.endsWith('/') ? p.slice(0, -1) : p);

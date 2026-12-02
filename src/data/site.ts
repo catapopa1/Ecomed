@@ -16,6 +16,18 @@ export const site = {
   ],
   hoursNote: 'Consultații pe bază de programare',
   legal: 'SC General Medicine Practice SRL, contract cu CAS Bihor',
+  /** Operator data for the legal pages. null = asked from the owner (questionnaire §7, 2 Dec 2026); pages show a visible placeholder */
+  company: {
+    name: 'SC General Medicine Practice SRL',
+    cui: null as string | null,
+    regCom: null as string | null,
+    seat: null as string | null,
+    privacyContact: null as string | null,   // who answers GDPR requests (name, email); until then the clinic email
+  },
+  /** GA4 measurement id (T8). Empty: no analytics at all; once set, GA loads only after cookie consent */
+  ga4: '',
+  /** Where the contact form's messages go (questionnaire §6 confirms it) */
+  formTo: 'cmgenmed@yahoo.com',
   socials: [
     { name: 'Facebook', href: 'https://www.facebook.com/medicinadefamilieoradea.ro/', handle: 'medicinadefamilieoradea.ro', icon: 'facebook' },
     { name: 'Instagram', href: 'https://www.instagram.com/dr.alina.teusdea/', handle: '@dr.alina.teusdea', icon: 'instagram' },

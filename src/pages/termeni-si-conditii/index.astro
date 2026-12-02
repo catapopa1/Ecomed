@@ -1,0 +1,12 @@
+---
+/**
+ * /termeni-si-conditii/: Termeni și condiții (legal, new; same pattern as SEO.md §18–19).
+ * WebPage + BreadcrumbList (no visible breadcrumb). Copy in src/data/legal.ts, layout in LegalArticle.astro.
+ */
+import Base from '../../layouts/Base.astro';
+import LegalArticle from '../../components/LegalArticle.astro';
+import { terms as doc, legalSchema } from '../../data/legal';
+---
+<Base title={doc.metaTitle} description={doc.metaDescription} schema={legalSchema(doc)}>
+  <LegalArticle doc={doc} />
+</Base>

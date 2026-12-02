@@ -1,0 +1,215 @@
+---
+/**
+ * The legal pages' one template (privacy, cookies, terms; 2 Dec 2026). Copy in src/data/legal.ts; a page passes
+ * its doc and, through the `action` slot, anything that acts (the cookie page's "Schimbați setările cookie-uri"),
+ * which renders at the end of the section marked `action: true`.
+ *
+ * Structure borrowed from dataexpert / nestos LegalArticle: a calm head, then a left-aligned reading column.
+ * Here: a short light hero (Section gradient: mauve only as a gradient stop), then on the flat sky-50 ground a
+ * sticky table of contents (desktop) beside numbered sections on a white sheet. Phones: the contents fold into
+ * a "Cuprins" disclosure above the text.
+ *
+ * Normal scrolling, no stage. Desktop wheel paging (paging.ts) reads a stretch this long freely; on phones the
+ * article is [data-free], so pager.ts lets it scroll the ordinary way instead of a screen per swipe.
+ * No visible breadcrumb (the BreadcrumbList is only in the JSON-LD).
+ */
+import Section from './Section.astro';
+import type { LegalDoc } from '../data/legal';
+
+interface Props { doc: LegalDoc }
+const { doc } = Astro.props;
+const n = (i: number) => String(i + 1).padStart(2, '0');
+---
+<Section ground="light" seed={doc.path.length * 131} class="legal-hero" aria-labelledby="legal-title">
+  <header class="head">
+    <p class="eyebrow">Informații legale</p>
+    <h1 id="legal-title">{doc.title}</h1>
+    <p class="updated">Ultima actualizare: <time datetime={doc.updatedISO}>{doc.updated}</time></p>
+    <p class="intro">{doc.intro}</p>
+  </header>
+</Section>
+
+<div class="legal" data-free>
+  <div class="wrap">
+    <nav class="toc" aria-label="Cuprins">
+      <p class="toc-title">Cuprins</p>
+      <ol>
+        {doc.sections.map((s, i) => <li><a href={`#${s.id}`}><span class="toc-n">{n(i)}</span><span>{s.heading}</span></a></li>)}
+      </ol>
+    </nav>
+
+    <article class="sheet">
+      <details class="toc-phone">
+        <summary>Cuprins <span class="chev" aria-hidden="true"></span></summary>
+        <ol>
+          {doc.sections.map((s, i) => <li><a href={`#${s.id}`}><span class="toc-n">{n(i)}</span><span>{s.heading}</span></a></li>)}
+        </ol>
+      </details>
+
+      {doc.sections.map((s, i) => (
+        <section id={s.id} class="part" aria-labelledby={`${s.id}-h`}>
+          <h2 id={`${s.id}-h`}><span class="num" aria-hidden="true">{n(i)}</span><span>{s.heading}</span></h2>
+          {s.body?.map((p) => <p set:html={p} />)}
+          {s.list && <ul>{s.list.map((li) => <li set:html={li} />)}</ul>}
+          {s.table && (
+            <table>
+              <thead><tr>{s.table.head.map((h) => <th scope="col">{h}</th>)}</tr></thead>
+              <tbody>
+                {s.table.rows.map((r) => (
+                  <tr>{r.map((cell, k) => <td data-label={s.table!.head[k]}><span set:html={cell} /></td>)}</tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {s.after?.map((p) => <p set:html={p} />)}
+          {s.action && Astro.slots.has('action') && <div class="action"><slot name="action" /></div>}
+        </section>
+      ))}
+    </article>
+  </div>
+</div>
+
+<script>
+  // the contents mark the section being read (desktop); the phone disclosure closes after a jump
+  const links = new Map<string, HTMLAnchorElement>();
+  document.querySelectorAll<HTMLAnchorElement>('.toc a').forEach((a) => links.set(a.hash.slice(1), a));
+  const parts = [...document.querySelectorAll<HTMLElement>('.legal .part')];
+  if (parts.length) {
+    let current = '';
+    const pick = () => {
+      const line = innerHeight * 0.3;
+      let id = parts[0].id;
+      for (const p of parts) if (p.getBoundingClientRect().top <= line) id = p.id;
+      if (id === current) return;
+      links.get(current)?.removeAttribute('aria-current');
+      links.get(id)?.setAttribute('aria-current', 'true');
+      current = id;
+    };
+    let raf = 0;
+    addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(pick); }, { passive: true });
+    pick();
+  }
+  document.querySelectorAll<HTMLAnchorElement>('.toc-phone a').forEach((a) =>
+    a.addEventListener('click', () => a.closest('details')?.removeAttribute('open')));
+</script>
+
+<style>
+  /* ── hero ─────────────────────────────────────────────────────────── */
+  .legal-hero { padding-top: calc(var(--section-y) + 4rem); padding-bottom: 4.5rem; }
+  .head { max-width: 46rem; margin: 0 auto; text-align: center; }
+  .eyebrow {
+    margin: 0 0 0.7rem; color: var(--ctx-eyebrow);
+    font-size: var(--text-eyebrow); line-height: var(--text-eyebrow--line-height);
+    letter-spacing: var(--text-eyebrow--letter-spacing); font-weight: var(--font-weight-bold); text-transform: uppercase;
+  }
+  h1 { font-size: var(--text-h1); line-height: var(--text-h1--line-height); letter-spacing: var(--text-h1--letter-spacing); color: var(--color-navy-900); }
+  .updated {
+    display: inline-flex; align-items: center; gap: 0.55rem; margin: 1.1rem 0 0; padding: 0.4rem 0.95rem;
+    border-radius: var(--radius-pill); background: rgb(255 255 255 / 0.6); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.9);
+    font-size: var(--text-small); font-weight: var(--font-weight-medium); color: var(--color-navy-900);
+  }
+  .updated::before { content: ''; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--color-orange); }   /* the orange accent */
+  .intro { margin: 1.3rem auto 0; max-width: var(--container-text); font-size: var(--text-lead); line-height: var(--text-lead--line-height); color: var(--color-navy); }
+
+  /* ── body ─────────────────────────────────────────────────────────── */
+  .legal { background: var(--color-sky-50); padding: 4rem var(--gutter) 7rem; }
+  .wrap { display: grid; grid-template-columns: 16rem minmax(0, 46rem); justify-content: center; gap: 3.5rem; align-items: start; }
+
+  .toc { position: sticky; top: 7.5rem; max-height: calc(100vh - 9rem); overflow-y: auto; padding-top: 0.6rem; }
+  .toc-title {
+    margin: 0 0 0.9rem 0.85rem; font-size: var(--text-eyebrow); letter-spacing: var(--text-eyebrow--letter-spacing);
+    font-weight: var(--font-weight-bold); text-transform: uppercase; color: var(--color-navy-900);
+  }
+  ol { list-style: none; margin: 0; padding: 0; }
+  .toc a, .toc-phone a {
+    display: flex; gap: 0.7rem; align-items: baseline; padding: 0.45rem 0.85rem; border-radius: var(--radius-sm);
+    color: var(--ink-soft); text-decoration: none; font-size: 0.92rem; line-height: 1.35;
+    transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out);
+  }
+  .toc-n { flex: none; font-size: 0.75rem; font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; color: var(--color-sky-ink); }
+  .toc a[aria-current] { background: var(--color-white); color: var(--color-navy-900); font-weight: var(--font-weight-medium); box-shadow: 0 0.5rem 1.2rem -0.9rem rgb(35 61 99 / 0.5); }
+  .toc a[aria-current] .toc-n { color: var(--color-orange-ink); }
+  @media (hover: hover) {
+    .toc a:hover, .toc-phone a:hover { background: rgb(255 255 255 / 0.7); color: var(--color-navy-900); }
+  }
+
+  .sheet {
+    background: var(--color-white); border-radius: var(--radius-xl); padding: 3.4rem 3.6rem;
+    box-shadow: 0 0 0 1px var(--color-sky-200), var(--shadow-card);
+  }
+  .toc-phone { display: none; }
+
+  .part { scroll-margin-top: 7rem; }
+  .part + .part { margin-top: 2.8rem; padding-top: 2.8rem; border-top: 1px solid var(--color-sky-100); }
+  h2 { display: flex; gap: 0.9rem; align-items: baseline; margin: 0 0 1rem; font-size: var(--text-h4); line-height: var(--text-h4--line-height); color: var(--color-navy-900); }
+  .num {
+    flex: none; display: inline-grid; place-items: center; min-width: 2.2rem; height: 1.7rem; padding: 0 0.4rem; border-radius: var(--radius-pill);
+    background: var(--color-sky-100); color: var(--color-sky-ink); font-size: 0.8rem; font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums;
+    transform: translateY(-0.1rem);
+  }
+  .part p, .part li, .part td { font-size: 1rem; line-height: 1.7; color: var(--color-navy); }
+  .part p { margin: 0 0 0.9rem; }
+  .part > :last-child { margin-bottom: 0; }
+  ul { margin: 0 0 0.9rem; padding: 0; list-style: none; }
+  li { position: relative; padding-left: 1.4rem; }
+  li + li { margin-top: 0.6rem; }
+  ul li::before { content: ''; position: absolute; left: 0.2rem; top: 0.68em; width: 0.42rem; height: 0.42rem; border-radius: 50%; background: var(--color-sky-500); }
+  .toc li, .toc-phone li { padding: 0; }
+  .toc li + li, .toc-phone li + li { margin-top: 0.1rem; }
+
+  .part :global(b) { font-weight: var(--font-weight-semibold); color: var(--color-navy-900); }
+  .part :global(a) { color: var(--color-sky-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; overflow-wrap: anywhere; }
+  @media (hover: hover) { .part :global(a:hover) { color: var(--color-navy-900); } }
+  .part :global(code) { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.86em; padding: 0.08em 0.35em; border-radius: 0.35rem; background: var(--color-sky-100); color: var(--color-navy-900); overflow-wrap: anywhere; }
+  /* a company field the owner has not sent yet (site.company) */
+  .part :global(.pending) { padding: 0.05em 0.4em; border-radius: 0.35rem; background: var(--color-orange-50); box-shadow: inset 0 0 0 1px var(--color-orange-200); color: var(--color-orange-ink); font-weight: var(--font-weight-medium); white-space: nowrap; }
+
+  table { width: 100%; margin: 0.4rem 0 1.1rem; border-collapse: separate; border-spacing: 0; border-radius: var(--radius-md); overflow: hidden; box-shadow: 0 0 0 1px var(--color-sky-200); }
+  th { padding: 0.75rem 1rem; background: var(--color-sky-100); text-align: left; font-size: var(--text-small); font-weight: var(--font-weight-semibold); color: var(--color-navy-900); }
+  td { padding: 0.85rem 1rem; vertical-align: top; border-top: 1px solid var(--color-sky-100); }
+  .part td { font-size: 0.92rem; line-height: 1.55; }
+  th:nth-child(1) { width: 27%; } th:nth-child(2) { width: 17%; } th:nth-child(3) { width: 34%; }
+  @media (min-width: 821px) { .part td :global(code) { white-space: nowrap; } }
+
+  .action { margin-top: 1.5rem; }
+
+  /* ── phones ───────────────────────────────────────────────────────── */
+  @media (max-width: 820px) {
+    .legal-hero { padding-top: calc(var(--section-y) + 3.2rem); padding-bottom: 3rem; }
+    h1 { font-size: 2.15rem; }
+    .intro { font-size: 1.05rem; }
+    .legal { padding: 1.6rem 0.75rem 4rem; }
+    .wrap { display: block; }
+    .toc { display: none; }
+    .sheet { padding: 1.6rem 1.25rem 2rem; border-radius: var(--radius-lg); }
+
+    .toc-phone { display: block; margin: 0 0 1.8rem; border-radius: var(--radius-md); background: var(--color-sky-50); box-shadow: inset 0 0 0 1px var(--color-sky-200); }
+    .toc-phone summary {
+      display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 1rem; cursor: pointer; list-style: none;
+      font-weight: var(--font-weight-semibold); color: var(--color-navy-900); -webkit-tap-highlight-color: transparent;
+    }
+    .toc-phone summary::-webkit-details-marker { display: none; }
+    .chev { width: 0.55rem; height: 0.55rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-0.15rem) rotate(45deg); transition: transform 300ms var(--ease-out); }
+    .toc-phone[open] .chev { transform: translateY(0.1rem) rotate(225deg); }
+    .toc-phone ol { padding: 0 0.4rem 0.6rem; }
+    .toc-phone a { min-height: 44px; align-items: center; font-size: 0.95rem; }
+
+    .part { scroll-margin-top: 6rem; }
+    .part + .part { margin-top: 2rem; padding-top: 2rem; }
+    h2 { gap: 0.7rem; font-size: 1.15rem; }
+    .num { min-width: 2rem; height: 1.55rem; font-size: 0.75rem; }
+    .part p, .part li { font-size: 1rem; line-height: 1.65; }
+    .part :global(.pending) { white-space: normal; }
+
+    /* the table becomes one small card per row */
+    table, tbody, tr, td { display: block; box-shadow: none; border-radius: 0; overflow: visible; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    tr { margin-bottom: 0.8rem; padding: 0.4rem 0.9rem; border-radius: var(--radius-md); background: var(--color-sky-50); box-shadow: inset 0 0 0 1px var(--color-sky-200); }
+    td { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); gap: 0.6rem; padding: 0.5rem 0; border-top: 0; }
+    td + td { border-top: 1px solid var(--color-sky-100); }
+    td::before { content: attr(data-label); font-size: 0.78rem; font-weight: var(--font-weight-semibold); color: var(--color-sky-ink); text-transform: uppercase; letter-spacing: 0.06em; padding-top: 0.15rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .toc a, .toc-phone a, .chev { transition: none; }
+  }
+</style>
