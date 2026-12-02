@@ -36,9 +36,11 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` :
 const words = ['', 'Un', 'Două', 'Trei', 'Patru', 'Cinci', 'Șase', 'Șapte'];
 /* the offer, as on the approved slides (vouchers.ts) */
 const promoLine = (v: Voucher) => (!v.promo ? null : v.promo.type === 'bonusSession' ? '+1 ședință cadou' : `−${v.promo.percent}%: ${lei(v.promo.price)}`);
-const allBonus = vs.every((v) => v.promo?.type === 'bonusSession');
-const anyPromo = vs.some((v) => v.promo);
-const offer = allBonus ? 'o ședință cadou la fiecare pachet' : 'o ședință cadou sau 20% reducere, după pachet';
+/* the hero's offer line: what this group's vouchers actually get (some groups have none, some only one voucher) */
+const promos = vs.filter((v) => v.promo), anyPromo = promos.length > 0;
+const kinds = new Set(promos.map((v) => v.promo!.type));
+const what = kinds.size > 1 ? 'o ședință cadou sau 20% reducere, după pachet' : kinds.has('bonusSession') ? 'o ședință cadou' : '20% reducere';
+const offer = kinds.size > 1 ? what : promos.length === vs.length ? `${what} la fiecare ${kinds.has('bonusSession') ? 'pachet' : 'voucher'}` : `${what} la ${promos.map((v) => v.cardTitle).join(', ')}`;
 const unit = (v: Voucher) => (v.priceUnit === 'pachet' ? '/ pachet' : '/ ședință');
 const sessions = (s: { sessions?: number; days?: number }) => (s.sessions ? plural(s.sessions, 'ședință', 'ședințe') : s.days ? plural(s.days, 'zi', 'zile') : null);
 ---
@@ -91,7 +93,7 @@ const sessions = (s: { sessions?: number; days?: number }) => (s.sessions ? plur
                     {v.services.map((s) => <li><span>{s.name}</span>{sessions(s) && <b>{sessions(s)}</b>}</li>)}
                   </ul>
                 )}
-                {v.conditions && <ul class="wi-cd" role="list">{v.conditions.map((c) => <li>{c}</li>)}</ul>}
+                {v.conditions && <ul class="wi-cd" role="list">{v.conditions.map((c) => <li>{c}</li>)}{v.conditions.length > 10 && <li class="wi-more" aria-hidden="true">+{v.conditions.length - 8} afecțiuni</li>}</ul>}
               </div>
               <div class="wi wi-r">
                 <p class="wi-t">{v.title}<span>{v.subtitle}</span></p>
@@ -107,8 +109,8 @@ const sessions = (s: { sessions?: number; days?: number }) => (s.sessions ? plur
                   {v.note && <li><Icon name="home" size="0.95rem" stroke={2} />{v.note}</li>}
                   <li><Icon name="calendar" size="0.95rem" stroke={2} />Valabil 12 luni</li>
                 </ul>
+                <div class="wi-b"><Button variant="call" size="md" /></div>
               </div>
-              <div class="wi-b"><Button variant="call" size="md" /></div>
             </div>
           </li>
         ))}
@@ -226,7 +228,15 @@ const sessions = (s: { sessions?: number; days?: number }) => (s.sessions ? plur
           return top + r + g * 0.7 + c / 2;
         });
         navAt = items.map((_, k) => cys[k] + c / 2 + navGap[k]);
-      } else { cys = []; navAt = []; nav?.style.removeProperty('top'); wh.style.removeProperty('--cy'); items.forEach((it) => { it.style.removeProperty('--g'); it.style.removeProperty('--g2'); }); }
+      } else {
+        cys = []; navAt = []; wh.style.removeProperty('--cy'); items.forEach((it) => { it.style.removeProperty('--g'); it.style.removeProperty('--g2'); });
+        // desktop (Cata 2 Dec): the arrows halfway between the voucher (at its hover size) and the bar
+        const bar = sec.querySelector<HTMLElement>('.wh-bar');
+        if (nav && bar) {
+          const cardBottom = items[0].offsetTop + items[0].offsetHeight / 2;   // items are centred on --cy (translate −50%)
+          nav.style.top = `${(cardBottom + bar.offsetTop - nav.offsetHeight) / 2}px`;
+        }
+      }
       draw();
     };
     const draw = () => {
@@ -374,6 +384,7 @@ const sessions = (s: { sessions?: number; days?: number }) => (s.sessions ? plur
   .wi-sv b { flex: none; padding: 0.22rem 0.6rem; border-radius: 999px; background: var(--color-sky-300); color: var(--color-navy-900); font-size: 0.85rem; font-weight: 700; white-space: nowrap; }
   .wi-cd { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
   .wi-cd li { padding: 0.3rem 0.65rem; border-radius: 999px; background: rgb(255 255 255 / 0.09); font-size: 0.88rem; font-weight: 500; }
+  .wi-cd .wi-more { display: none; }
   .wi-r { text-align: center; }
   .wi-r .wi-price { justify-content: center; }
   .wi-r .wi-meta li { display: block; text-align: center; text-wrap: balance; }
@@ -412,15 +423,15 @@ const sessions = (s: { sessions?: number; days?: number }) => (s.sessions ? plur
   .gp.stage-on .wh-it.on .wh-card { cursor: default; }
   /* the details: hidden until the card on top is hovered; then they slide out from behind it */
   .gp.stage-on .wh-info { position: absolute; inset: 0; margin: 0; display: block; pointer-events: none; }
-  .gp.stage-on .wi, .gp.stage-on .wi-b { position: absolute; opacity: 0; filter: blur(6px); transition: opacity 350ms ease, translate 500ms cubic-bezier(0.22, 1, 0.36, 1), filter 350ms ease; }
+  .gp.stage-on .wi { position: absolute; opacity: 0; filter: blur(6px); transition: opacity 350ms ease, translate 500ms cubic-bezier(0.22, 1, 0.36, 1), filter 350ms ease; }
   .gp.stage-on .wi-l { right: calc(100% + 1.4rem); top: 50%; width: 19rem; translate: 6rem -50%; }
   .gp.stage-on .wi-r { left: calc(100% + 1.4rem); top: 50%; width: 19rem; translate: -6rem -50%; }
-  .gp.stage-on .wi-b { left: 50%; top: calc(100% + 0.6rem); translate: -50% -2rem; }
+  /* Cata 2 Dec: the call button at the bottom of the right card (under the voucher are the arrows now) */
+  .gp.stage-on .wi-b { margin-top: 1rem; }
   .gp.stage-on .wh.show .wh-it.on .wh-info { pointer-events: auto; }
-  .gp.stage-on .wh.show .wh-it.on :is(.wi, .wi-b) { opacity: 1; filter: blur(0); transition: opacity 600ms ease 120ms, translate 800ms cubic-bezier(0.22, 1, 0.36, 1) 80ms, filter 600ms ease 120ms; }
+  .gp.stage-on .wh.show .wh-it.on .wi { opacity: 1; filter: blur(0); transition: opacity 600ms ease 120ms, translate 800ms cubic-bezier(0.22, 1, 0.36, 1) 80ms, filter 600ms ease 120ms; }
   .gp.stage-on .wh.show .wh-it.on .wi-l { translate: 0 -50%; }
   .gp.stage-on .wh.show .wh-it.on .wi-r { translate: 0 -50%; transition-delay: 180ms; }
-  .gp.stage-on .wh.show .wh-it.on .wi-b { translate: -50% 0; transition-delay: 260ms; }
   /* counter, dots and the hint at the bottom */
   .gp.stage-on .wh-bar { position: absolute; z-index: 2; left: 50%; bottom: 1.6rem; translate: -50% 0; display: flex; align-items: center; gap: 1rem; padding: 0.5rem 1.1rem; border-radius: 999px;
     background: rgb(22 36 61 / 0.55); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); white-space: nowrap;
@@ -429,6 +440,12 @@ const sessions = (s: { sessions?: number; days?: number }) => (s.sessions ? plur
   .wh-arw { all: unset; display: none; box-sizing: border-box; cursor: pointer; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 50%; background: rgb(255 255 255 / 0.14); color: white;
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2); transition: transform 200ms ease, opacity 300ms ease; -webkit-tap-highlight-color: transparent; }
   .wh-arw:active { transform: scale(0.88); }
+  /* the arrows: under the voucher, halfway to the bar (the script sets top); phones and desktop (Cata 2 Dec) */
+  .gp.stage-on .wh-arw { display: grid; }
+  .gp.stage-on .wh-nav { position: absolute; z-index: 2; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 0.8rem; padding: 0.3rem; border-radius: 999px;
+    background: rgb(22 36 61 / 0.55); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); transition: opacity 500ms ease; }
+  .gp.stage-on > .scene:not(.settled) .wh-nav { opacity: 0; }
+  .gp.stage-on .wh-bar > .wh-ct { display: none; }   /* the counter is between the arrows */
   .wh-arw:focus-visible { outline: 2px solid white; outline-offset: 2px; }
   .wh-arw[disabled] { opacity: 0.3; cursor: default; }
   .wh-prev :global(svg) { rotate: 180deg; }
@@ -554,14 +571,13 @@ const sessions = (s: { sessions?: number; days?: number }) => (s.sessions ? plur
     .wi-sv b { font-size: 0.68rem; padding: 0.12rem 0.45rem; }
     .wi-cd li { font-size: 0.76rem; padding: 0.22rem 0.55rem; }
     .wi-cd { justify-content: center; }
+    /* a long list (laser: 17) would run past the bar: the first 8, then how many more */
+    .wi-cd:has(.wi-more) li:nth-child(n+9):not(.wi-more) { display: none; }
+    .wi-cd .wi-more { display: block; background: none; color: var(--color-orange); font-weight: 700; }
     .gp.stage-on .wi-b { display: none; }   /* the header's call button is always there */
     .gp.stage-on .wh-bar { bottom: calc(0.9rem + env(safe-area-inset-bottom, 0px)); gap: 0.7rem; padding: 0.4rem 0.9rem; }
     .hint-d { display: none; } .hint-p { display: inline; }
-    .wh-arw { display: grid; }
     /* Cata: the arrows under the voucher; at the bottom only the skip button */
-    .gp.stage-on .wh-nav { position: absolute; z-index: 2; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 0.8rem; padding: 0.3rem; border-radius: 999px;
-      background: rgb(22 36 61 / 0.55); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); transition: opacity 500ms ease; }
-    .gp.stage-on > .scene:not(.settled) .wh-nav { opacity: 0; }
     .gp.stage-on .wh-bar { padding: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
     .gp.stage-on .wh-bar > :not(.wh-skip) { display: none; }
     .wh-skip { margin: 0; padding: 0.55rem 1rem 0.55rem 1.2rem; font-size: 0.9rem; box-shadow: 0 0.8rem 1.6rem -0.8rem rgb(253 158 1 / 0.8); }

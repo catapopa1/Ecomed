@@ -17,11 +17,12 @@ export const AUX_SERVICES: NavLink[] = [];
 
 export const VOUCHER_GROUPS: NavLink[] = GROUPS.map((g) => ({ href: g.slug, label: g.title }));
 
-/** Top level, after the logo. 'servicii' is the split label + panel. */
-export const TOP: (NavLink & { panel?: boolean; icon: 'home' | 'heart-pulse' | 'gift' | 'users' | 'mail' })[] = [
+/** Top level, after the logo. Servicii and Vouchere are split: the label goes to the hub, the arrow opens a panel
+ *  (desktop; Vouchere's panel lists the 7 groups, Cata 2 Dec 2026). */
+export const TOP: (NavLink & { panel?: 'svc' | 'vou'; icon: 'home' | 'heart-pulse' | 'gift' | 'users' | 'mail' })[] = [
   { href: '/', label: 'Acasă', icon: 'home' },
-  { href: '/servicii/', label: 'Servicii', panel: true, icon: 'heart-pulse' },
-  { href: '/vouchere/', label: 'Vouchere', icon: 'gift' },
+  { href: '/servicii/', label: 'Servicii', panel: 'svc', icon: 'heart-pulse' },
+  { href: '/vouchere/', label: 'Vouchere', panel: 'vou', icon: 'gift' },
   { href: '/despre-noi/', label: 'Despre noi', icon: 'users' },
   { href: '/contact/', label: 'Contact', icon: 'mail' },
 ];

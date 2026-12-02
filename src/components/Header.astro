@@ -5,8 +5,9 @@
  * and on desktop the drop glides to whatever item the pointer is on.
  *
  * Menu (SEO.md §6, nestos pattern, order by Cata 24 Nov):
- * Acasă · Servicii (label → /servicii/, arrow → panel) · Vouchere · Despre noi · Contact · call. Panel: 3 main services, Vouchere,
- * Toate serviciile (Servicii auxiliare left out for now, Cata 24 Nov).
+ * Acasă · Servicii (label → /servicii/, arrow → panel) · Vouchere (label → /vouchere/, arrow → panel) · Despre noi · Contact · call.
+ * Servicii panel: 3 main services, Vouchere, Toate serviciile (Servicii auxiliare left out for now, Cata 24 Nov).
+ * Vouchere panel (desktop only, Cata 2 Dec): the 7 groups with their designs, Toate voucherele.
  *
  * Phone (≤ 820px): pill with logo, round call button, menu button → full-screen <dialog>
  * (native focus trap and Esc), same tree inside, safe areas, page behind does not scroll.
@@ -15,7 +16,10 @@
 import Icon, { type IconName } from './ui/Icon.astro';
 import Button from './ui/Button.astro';
 import { site } from '../data/site';
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import { TOP, MAIN_SERVICES, AUX_SERVICES, isPage, isUnder } from '../data/nav';
+import { GROUPS, vouchersIn } from '../data/vouchers';
 
 // the home test board (/dev/d/) behaves as the home page
 const path = Astro.url.pathname.startsWith('/dev/d') ? '/' : Astro.url.pathname;
@@ -25,8 +29,11 @@ const svcIcons: IconName[] = ['stethoscope', 'movement', 'sparkles'];
 const svcColors = ['var(--color-sky-300)', 'var(--color-orange)', 'var(--color-blush)', 'var(--color-orange-200)'];
 const mColors = ['var(--color-sky-300)', 'var(--color-orange)', 'var(--color-blush)', 'var(--color-sky-500)', 'var(--color-orange-200)'];
 const onServiceDetail = [...MAIN_SERVICES, ...AUX_SERVICES].some((s) => isUnder(path, s.href));
-const current = (href: string, panel?: boolean) =>
-  panel ? isPage(path, href) : href === '/vouchere/' ? isUnder(path, href) : isPage(path, href);
+const current = (href: string, _panel?: string) =>
+  href === '/vouchere/' ? isUnder(path, href) : isPage(path, href);
+/* the Vouchere panel: each group with its design as a thumbnail */
+const groupFiles = import.meta.glob<{ default: ImageMetadata }>('../assets/grupe/grupa-*.jpg', { eager: true });
+const groups = GROUPS.map((g) => ({ g, n: vouchersIn(g.id).length, img: groupFiles[`../assets/grupe/grupa-${g.id}.jpg`].default }));
 ---
 <a class="skip" href="#main">Sari la conținut</a>
 
@@ -43,10 +50,30 @@ const current = (href: string, panel?: boolean) =>
         {TOP.map((l) => (
           <li class:list={['item', { 'has-panel': l.panel }]}>
             <a class="link" href={l.href} aria-current={current(l.href, l.panel) ? 'page' : undefined}
-               data-on={current(l.href, l.panel) || (l.panel && onServiceDetail) ? '' : undefined}><Icon name={l.icon} size="1.15rem" stroke={1.8} />{l.label}</a>
-            {l.panel && (
+               data-on={current(l.href, l.panel) || (l.panel === 'svc' && onServiceDetail) ? '' : undefined}><Icon name={l.icon} size="1.15rem" stroke={1.8} />{l.label}</a>
+            {l.panel === 'vou' && (
               <>
-                <button class="chev" type="button" aria-expanded="false" aria-controls="svc-panel" aria-label="Deschide lista de servicii" data-panel-btn>
+                <button class="chev" type="button" aria-expanded="false" aria-controls="vou-panel" aria-label="Deschide lista de vouchere" data-panel-btn data-open-label="Deschide lista de vouchere" data-close-label="Închide lista de vouchere">
+                  <Icon name="chevron-down" size="1.15rem" stroke={2.2} />
+                </button>
+                <div class="panel vpanel liquid" id="vou-panel" hidden data-panel>
+                  <p class="eyebrow">Vouchere cadou · 7 categorii</p>
+                  <ul class="vg">
+                    {groups.map(({ g, n, img }) => (
+                      <li><a href={g.slug} aria-current={isPage(path, g.slug) ? 'page' : undefined}>
+                        <Image src={img} alt="" widths={[160, 320]} sizes="5.4rem" quality={80} loading="lazy" />
+                        <span class="vg-t"><b>{String(g.order).padStart(2, '0')}</b>{g.title}</span>
+                        <span class="vg-n">{n}</span>
+                      </a></li>
+                    ))}
+                  </ul>
+                  <a class="all" href="/vouchere/">Toate voucherele <Icon name="arrow" size="1.05rem" stroke={2} /></a>
+                </div>
+              </>
+            )}
+            {l.panel === 'svc' && (
+              <>
+                <button class="chev" type="button" aria-expanded="false" aria-controls="svc-panel" aria-label="Deschide lista de servicii" data-panel-btn data-open-label="Deschide lista de servicii" data-close-label="Închide lista de servicii">
                   <Icon name="chevron-down" size="1.15rem" stroke={2.2} />
                 </button>
                 <div class="panel liquid" id="svc-panel" hidden data-panel>
@@ -103,12 +130,13 @@ const current = (href: string, panel?: boolean) =>
               <span class="m-ic"><Icon name={l.icon} size="1.55rem" stroke={1.9} /></span>{l.label}
             </a>
             {l.panel && (
-              <button class="m-chev" type="button" aria-expanded="false" aria-controls="m-svc" aria-label="Arată serviciile" data-m-svc-btn>
+              <button class="m-chev" type="button" aria-expanded="false" aria-controls={`m-${l.panel}`} aria-label={l.panel === 'svc' ? 'Arată serviciile' : 'Arată voucherele'}
+                data-m-svc-btn data-open-label={l.panel === 'svc' ? 'Ascunde serviciile' : 'Ascunde voucherele'} data-closed-label={l.panel === 'svc' ? 'Arată serviciile' : 'Arată voucherele'}>
                 <Icon name="chevron-down" size="1.4rem" stroke={2.2} />
               </button>
             )}
           </div>
-          {l.panel && (
+          {l.panel === 'svc' && (
             <div class="m-subwrap" id="m-svc" inert>
             <ul class="m-sub">
               {MAIN_SERVICES.map((s, j) => (
@@ -116,6 +144,18 @@ const current = (href: string, panel?: boolean) =>
               ))}
               <li style={`--c:${svcColors[3]}`}><a href="/vouchere/"><span class="ic"><Icon name="gift" size="1.15rem" /></span>Vouchere cadou</a></li>
               <li><a class="all" href="/servicii/">Toate serviciile <Icon name="arrow" size="1.1rem" stroke={2} /></a></li>
+            </ul>
+            </div>
+          )}
+          {l.panel === 'vou' && (
+            <div class="m-subwrap" id="m-vou" inert>
+            <ul class="m-sub m-vg">
+              {groups.map(({ g, img }) => (
+                <li><a href={g.slug} aria-current={isPage(path, g.slug) ? 'page' : undefined}>
+                  <Image src={img} alt="" widths={[160, 320]} sizes="4.2rem" quality={80} loading="lazy" />{g.title}
+                </a></li>
+              ))}
+              <li><a class="all" href="/vouchere/">Toate voucherele <Icon name="arrow" size="1.1rem" stroke={2} /></a></li>
             </ul>
             </div>
           )}
@@ -165,53 +205,58 @@ const current = (href: string, panel?: boolean) =>
     addEventListener('resize', init);
   }
 
-  /* ── desktop: Servicii panel ── */
-  const btn = document.querySelector<HTMLButtonElement>('[data-panel-btn]');
-  const panel = document.querySelector<HTMLElement>('[data-panel]');
-  /* opens with the unroll, closes with the same animation backwards at the same pace, then hides */
+  /* ── desktop: the Servicii and Vouchere panels (one open at a time) ── */
+  /* each opens with the unroll, closes with the same animation backwards at the same pace, then hides */
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const setPanel = (open: boolean) => {
-    if (!btn || !panel) return;
-    if (open === (btn.getAttribute('aria-expanded') === 'true')) return;
+  const pairs = [...document.querySelectorAll<HTMLButtonElement>('[data-panel-btn]')].map((btn) => ({ btn, panel: document.getElementById(btn.getAttribute('aria-controls')!)! }));
+  const isOpen = (b: HTMLButtonElement) => b.getAttribute('aria-expanded') === 'true';
+  const setPanel = (pr: { btn: HTMLButtonElement; panel: HTMLElement }, open: boolean) => {
+    const { btn, panel } = pr;
+    if (open === isOpen(btn)) return;
+    if (open) pairs.forEach((o) => o !== pr && setPanel(o, false));
     btn.setAttribute('aria-expanded', String(open));
-    btn.setAttribute('aria-label', open ? 'Închide lista de servicii' : 'Deschide lista de servicii');
+    btn.setAttribute('aria-label', (open ? btn.dataset.closeLabel : btn.dataset.openLabel)!);
     if (open) { panel.classList.remove('closing'); panel.hidden = false; return; }
     if (still.matches) { panel.hidden = true; return; }
     panel.classList.add('closing');
   };
-  panel?.addEventListener('animationend', () => {
-    if (panel.classList.contains('closing')) { panel.classList.remove('closing'); panel.hidden = true; }
-  });
-  btn?.addEventListener('click', () => setPanel(btn.getAttribute('aria-expanded') !== 'true'));
-  btn?.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); setPanel(true); panel?.querySelector('a')?.focus(); }
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && btn?.getAttribute('aria-expanded') === 'true') { setPanel(false); btn.focus(); }
-  });
-  document.addEventListener('pointerdown', (e) => {
-    const li = btn?.closest('li');
-    if (li && !li.contains(e.target as Node)) setPanel(false);
-  });
   let y0 = scrollY;   // scrolling away closes the panel
-  addEventListener('scroll', () => { if (Math.abs(scrollY - y0) > 80) { setPanel(false); } if (panel?.hidden) y0 = scrollY; }, { passive: true });
-  btn?.addEventListener('click', () => { y0 = scrollY; });
-  panel?.addEventListener('focusout', (e) => {
-    const li = btn?.closest('li');
-    if (li && e.relatedTarget && !li.contains(e.relatedTarget as Node)) setPanel(false);
-  });
-
-  /* phone: the Servicii list grows open (grid rows 0fr → 1fr, so the rows under it slide down);
-     closed it is inert, so it is skipped by Tab and screen readers */
-  document.querySelectorAll<HTMLButtonElement>('[data-m-svc-btn]').forEach((b) => {
-    b.addEventListener('click', () => {
-      const open = b.getAttribute('aria-expanded') !== 'true';
-      b.setAttribute('aria-expanded', String(open));
-      b.setAttribute('aria-label', open ? 'Ascunde serviciile' : 'Arată serviciile');
-      const wrap = document.getElementById(b.getAttribute('aria-controls')!);
-      if (wrap) { wrap.toggleAttribute('data-open', open); wrap.inert = !open; }
+  pairs.forEach((pr) => {
+    const { btn, panel } = pr, li = btn.closest('li')!;
+    panel.addEventListener('animationend', () => {
+      if (panel.classList.contains('closing')) { panel.classList.remove('closing'); panel.hidden = true; }
+    });
+    btn.addEventListener('click', () => { setPanel(pr, !isOpen(btn)); y0 = scrollY; });
+    btn.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); setPanel(pr, true); panel.querySelector('a')?.focus(); }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isOpen(btn)) { setPanel(pr, false); btn.focus(); }
+    });
+    document.addEventListener('pointerdown', (e) => { if (!li.contains(e.target as Node)) setPanel(pr, false); });
+    panel.addEventListener('focusout', (e) => {
+      if (e.relatedTarget && !li.contains(e.relatedTarget as Node)) setPanel(pr, false);
     });
   });
+  addEventListener('scroll', () => {
+    if (Math.abs(scrollY - y0) > 80) pairs.forEach((pr) => setPanel(pr, false));
+    if (pairs.every((pr) => pr.panel.hidden)) y0 = scrollY;
+  }, { passive: true });
+
+  /* phone (Servicii and, since Cata 2 Dec, Vouchere; one open at a time): the list grows open (grid rows 0fr → 1fr, so the rows under it slide down);
+     closed it is inert, so it is skipped by Tab and screen readers */
+  const mBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-m-svc-btn]')];
+  const setSub = (b: HTMLButtonElement, open: boolean) => {
+    b.setAttribute('aria-expanded', String(open));
+    b.setAttribute('aria-label', (open ? b.dataset.openLabel : b.dataset.closedLabel)!);
+    const wrap = document.getElementById(b.getAttribute('aria-controls')!);
+    if (wrap) { wrap.toggleAttribute('data-open', open); wrap.inert = !open; }
+  };
+  mBtns.forEach((b) => b.addEventListener('click', () => {
+    const open = b.getAttribute('aria-expanded') !== 'true';
+    if (open) mBtns.forEach((o) => o !== b && o.getAttribute('aria-expanded') === 'true' && setSub(o, false));
+    setSub(b, open);
+  }));
 
   /* ── the bar follows the ground under it: dark glass over navy ── */
   const header = document.querySelector<HTMLElement>('[data-site-header]');
@@ -254,7 +299,7 @@ const current = (href: string, panel?: boolean) =>
         fio?.disconnect();
         fio = new IntersectionObserver(([e]) => {
           header.classList.toggle('away', e.isIntersecting);
-          if (e.isIntersecting) setPanel(false);
+          if (e.isIntersecting) pairs.forEach((pr) => setPanel(pr, false));
         }, { rootMargin: `0px 0px -${Math.round(innerHeight * 0.65)}px 0px` });
         fio.observe(foot);
       };
@@ -324,7 +369,7 @@ const current = (href: string, panel?: boolean) =>
   .site-header.away, .site-header.hide-stage { opacity: 0; transform: translateY(-1.2rem); visibility: hidden; transition: opacity 400ms var(--ease-out), transform 400ms var(--ease-out), visibility 0s linear 400ms; }
   .bar {
     pointer-events: auto;
-    max-width: 88rem; margin: 0 auto; height: 4.4rem; padding: 0 0.5rem 0 1.7rem; column-gap: 1.5rem;
+    max-width: 88rem; margin: 0 auto; height: 4.4rem; padding: 0 0.5rem 0 1.7rem; column-gap: 1rem;
     display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
     border-radius: var(--radius-pill);
     --lg-fill: rgb(255 255 255 / 0.5); --lg-solid: rgb(255 255 255 / 0.94);
@@ -352,7 +397,7 @@ const current = (href: string, panel?: boolean) =>
   .item { position: relative; display: flex; align-items: center; }
   .link {
     position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: max(44px, 2.9rem); padding: 0 0.9rem;
-    gap: 0.5rem; border-radius: var(--radius-pill); color: var(--color-navy); text-decoration: none; font-weight: 400; font-size: 1rem;
+    gap: 0.5rem; border-radius: var(--radius-pill); color: var(--color-navy); text-decoration: none; font-weight: 400; font-size: 1rem; white-space: nowrap;
     transition: color 200ms var(--ease-out);
   }
   /* the current page (Cata): a soft orange fill and a fine orange rim, bolder text; the glass drop is only the hover */
@@ -397,6 +442,16 @@ const current = (href: string, panel?: boolean) =>
   .panel.closing { animation: drop-out var(--dur-dropdown) var(--ease-drop) both; pointer-events: none; }
   @keyframes drop { from { opacity: 0; transform: translateY(-1rem); clip-path: inset(0 0 100% 0 round var(--radius-lg)); } to { clip-path: inset(0 0 0 0 round var(--radius-lg)); } }
   @keyframes drop-out { from { clip-path: inset(0 0 0 0 round var(--radius-lg)); } to { opacity: 0; transform: translateY(-1rem); clip-path: inset(0 0 100% 0 round var(--radius-lg)); } }
+  /* Vouchere panel: the 7 groups as rows, each with its design, title and how many vouchers */
+  .vpanel { width: 33rem; padding: 1.1rem; }
+  .vg { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; text-align: left; }
+  .vg a { display: grid; grid-template-columns: 5.4rem 1fr auto; align-items: center; gap: 0.9rem; padding: 0.35rem 0.8rem 0.35rem 0.35rem; border-radius: var(--radius-md);
+    color: var(--color-navy-900); text-decoration: none; font-weight: 500; font-size: 1rem; line-height: 1.25; transition: background-color 200ms var(--ease-out), transform 200ms var(--ease-out); }
+  .vg :global(img) { display: block; width: 5.4rem; height: auto; aspect-ratio: 1800 / 1004; object-fit: cover; border-radius: 0.55rem; box-shadow: 0 0.4rem 0.9rem -0.5rem rgb(22 36 61 / 0.5); }
+  .vg-t b { margin-right: 0.5rem; font-size: 0.8rem; font-weight: 700; color: var(--color-orange-ink); font-variant-numeric: tabular-nums; }
+  .vg-n { display: grid; place-items: center; min-width: 1.7rem; height: 1.7rem; border-radius: 999px; background: var(--color-sky-100); font-size: 0.82rem; font-weight: 700; color: var(--color-navy); }
+  .vg a[aria-current='page'] { box-shadow: inset 0 0 0 2px var(--color-orange); }
+  .vg a:active { transform: scale(0.98); }
   .eyebrow { margin: 0.1rem 0 1rem; font-size: var(--text-eyebrow); letter-spacing: var(--text-eyebrow--letter-spacing); text-transform: uppercase; font-weight: 700; color: var(--color-sky-ink); }
   .svc { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
   .svc a {
@@ -446,6 +501,7 @@ const current = (href: string, panel?: boolean) =>
     .site-header[data-ground='navy'] .link:hover, .site-header[data-ground='navy'] .chev:hover { color: var(--color-white); }
     .svc a:hover { background: color-mix(in srgb, var(--c) 32%, white); transform: translateY(-2px); }
     .aux-list a:hover, .aux-btn:hover { background: rgb(169 203 238 / 0.35); }
+    .vg a:hover { background: rgb(169 203 238 / 0.3); }
     .all:hover { box-shadow: 0 0.9rem 2rem -0.6rem rgb(253 158 1 / 0.8); }
   }
 
@@ -553,6 +609,10 @@ const current = (href: string, panel?: boolean) =>
   .m-sub a { display: flex; align-items: center; justify-content: flex-start; gap: 0.95rem; min-height: 2.75rem; font-size: 1.55rem; font-weight: 500; color: var(--color-white); text-decoration: none;
     touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
   .m-sub a:active { opacity: 0.7; }
+  /* Vouchere groups: a small design thumbnail and the title, smaller than the services (7 long names) */
+  .m-vg { gap: 0.15rem 0; }
+  .m-vg a:not(.all) { gap: 0.8rem; min-height: 2.6rem; font-size: 1.08rem !important; line-height: 1.2; }
+  .m-vg :global(img) { flex: none; width: 3.6rem; height: auto; aspect-ratio: 1800 / 1004; object-fit: cover; border-radius: 0.4rem; box-shadow: 0 0.3rem 0.7rem -0.3rem rgb(0 0 0 / 0.5); }
   .m-sub a[aria-current='page'] { color: var(--color-orange); }
   .m-sub .ic { width: 2.2rem; height: 2.2rem; background: var(--c); color: var(--color-navy-900); }
   .m-sub .all { justify-content: center; min-height: 3rem; margin-left: -0.5rem; margin-top: 0.35rem; font-size: 1.1rem; font-weight: 600; color: var(--color-navy-900);
@@ -561,14 +621,52 @@ const current = (href: string, panel?: boolean) =>
   /* with the services open, the rows get shorter so the whole menu still fits one screen (at the same pace) */
   .mmenu > nav, .m-list, .m-row a, .m-ic, .m-chev { transition-property: padding, gap, min-height, font-size, width, height, background-color, transform;
     transition-duration: var(--dur-dropdown); transition-timing-function: var(--ease-drop); }
-  .mmenu:has(.m-subwrap[data-open]) > nav { padding-block: 0.6rem; }
-  .mmenu:has(.m-subwrap[data-open]) .m-list { gap: 0.45rem; }
-  .mmenu:has(.m-subwrap[data-open]) .m-row a { min-height: 3.4rem; font-size: 1.45rem; }
-  .mmenu:has(.m-subwrap[data-open]) .m-sub a { min-height: 2.5rem; font-size: 1.3rem; }
-  .mmenu:has(.m-subwrap[data-open]) .m-sub .ic { width: 1.9rem; height: 1.9rem; }
-  .mmenu:has(.m-subwrap[data-open]) .m-ic { width: 2.6rem; height: 2.6rem; }
-  .mmenu:has(.m-subwrap[data-open]) .m-chev { width: 2.8rem; height: 2.8rem; }
-  @media (max-height: 760px) { .mmenu:has(.m-subwrap[data-open]) .m-hours { display: none; } }
+  .mmenu:has(#m-svc[data-open]) > nav { padding-block: 0.6rem; }
+  .mmenu:has(#m-svc[data-open]) .m-list { gap: 0.45rem; }
+  .mmenu:has(#m-svc[data-open]) .m-row a { min-height: 3.4rem; font-size: 1.45rem; }
+  .mmenu:has(#m-svc[data-open]) .m-sub a { min-height: 2.5rem; font-size: 1.3rem; }
+  .mmenu:has(#m-svc[data-open]) .m-sub .ic { width: 1.9rem; height: 1.9rem; }
+  .mmenu:has(#m-svc[data-open]) .m-ic { width: 2.6rem; height: 2.6rem; }
+  .mmenu:has(#m-svc[data-open]) .m-chev { width: 2.8rem; height: 2.8rem; }
+  @media (max-height: 760px) { .mmenu:has(#m-svc[data-open]) .m-hours { display: none; } }
+
+  /* Vouchere open (Cata 2 Dec): the other four rows fade away (those above up, those below down) and close up, so
+     Vouchere sits on top with the 7 groups under it, big enough to read; closing brings them back */
+  .m-list > .m-i { display: grid; grid-template-rows: 1fr auto; transition: grid-template-rows var(--dur-dropdown) var(--ease-drop), margin var(--dur-dropdown) var(--ease-drop); }
+  .m-list > .m-i > .m-row { min-height: 0; }
+  .m-list > .m-i > .m-row { transition: opacity var(--dur-dropdown) var(--ease-drop), translate var(--dur-dropdown) var(--ease-drop), visibility 0s linear 0s,
+    background-color 160ms var(--ease-out), transform 160ms var(--ease-out); }
+  .mmenu:has(#m-vou[data-open]) .m-list > .m-i:not(:has(#m-vou)) { grid-template-rows: 0fr auto; }
+  .mmenu:has(#m-vou[data-open]) .m-list > .m-i:has(~ .m-i #m-vou) { margin-bottom: -0.9rem; }
+  .mmenu:has(#m-vou[data-open]) .m-list > .m-i:has(#m-vou) ~ .m-i { margin-top: -0.9rem; }
+  .mmenu:has(#m-vou[data-open]) .m-list > .m-i:not(:has(#m-vou)) > .m-row { opacity: 0; visibility: hidden;
+    transition: opacity var(--dur-dropdown) var(--ease-drop), translate var(--dur-dropdown) var(--ease-drop), visibility 0s linear var(--dur-dropdown); }
+  .mmenu:has(#m-vou[data-open]) .m-list > .m-i:has(~ .m-i #m-vou) > .m-row { translate: 0 -1.5rem; }
+  .mmenu:has(#m-vou[data-open]) .m-list > .m-i:has(#m-vou) ~ .m-i > .m-row { translate: 0 1.5rem; }
+  /* the groups: bigger thumbnails and titles */
+  .m-vg a:not(.all) { transition-property: min-height, font-size; transition-duration: var(--dur-dropdown); transition-timing-function: var(--ease-drop); }
+  /* Cata 2 Dec: bigger still; the list takes most of the height, a little space left above and below */
+  .mmenu:has(#m-vou[data-open]) .m-vg { gap: 0.4rem 0; }
+  .mmenu:has(#m-vou[data-open]) .m-vg::before { height: 0.7rem; }
+  .mmenu:has(#m-vou[data-open]) .m-vg a:not(.all) { gap: 1rem; min-height: 3.6rem; font-size: 1.3rem !important; line-height: 1.18; }
+  .m-vg :global(img) { transition: width var(--dur-dropdown) var(--ease-drop); }
+  .mmenu:has(#m-vou[data-open]) .m-vg :global(img) { width: 6rem; border-radius: 0.6rem; }
+  /* "Toate voucherele" in sky, so it is not taken for the orange call button under it */
+  .m-vg .all { background: linear-gradient(180deg, var(--color-sky-100), var(--color-sky-300) 60%); box-shadow: 0 0.8rem 1.6rem -0.8rem rgb(127 176 236 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.7); }
+  .mmenu:has(#m-vou[data-open]) .m-vg .all { margin-top: 0.7rem; min-height: 3.4rem; font-size: 1.2rem; }
+  /* short phones: a step smaller so it still fits */
+  @media (max-height: 760px) {
+    .mmenu:has(#m-vou[data-open]) .m-vg { gap: 0.3rem 0; }
+    .mmenu:has(#m-vou[data-open]) .m-vg a:not(.all) { gap: 0.9rem; min-height: 3rem; font-size: 1.2rem !important; }
+    .mmenu:has(#m-vou[data-open]) .m-vg :global(img) { width: 5rem; }
+    .mmenu:has(#m-vou[data-open]) .m-vg .all { margin-top: 0.5rem; min-height: 3.2rem; font-size: 1.15rem; }
+  }
+  /* the list never runs under the call button (the menu scrolls if a phone is very short); socials and hours step
+     aside (both are in the footer) */
+  .mmenu > nav { flex-shrink: 0; }
+  .mmenu:has(#m-vou[data-open]) > nav { padding-block: 0.8rem; }
+  .mmenu:has(#m-vou[data-open]) :is(.m-soc, .m-hours) { display: none; }
+  .mmenu:has(#m-vou[data-open]) .m-foot { margin-top: auto; }
   @media (max-height: 700px) { .m-foot { gap: 0.8rem; } .m-foot :global(.m-call) { min-height: 3.8rem; } }
 
   /* bottom: a bigger call button, the socials in their own colours, the hours (Cata 29 Nov) */
