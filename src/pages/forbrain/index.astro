@@ -1,0 +1,14 @@
+---
+/**
+ * /forbrain/ (SEO.md §4): one of the 8 „servicii suplimentare” pages, all built from AuxPage.astro (copy: src/data/auxPages.ts).
+ * MedicalWebPage + Service + BreadcrumbList (schema only; no visible breadcrumb, Cata).
+ */
+import Base from '../../layouts/Base.astro';
+import AuxPage from '../../components/servicii/AuxPage.astro';
+import { auxPageById, auxSchema } from '../../data/auxPages';
+
+const p = auxPageById('forbrain');
+---
+<Base intro title={p.seoTitle} description={p.seoDescription} schema={auxSchema(p)}>
+  <AuxPage page={p} />
+</Base>

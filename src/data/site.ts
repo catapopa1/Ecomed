@@ -16,13 +16,13 @@ export const site = {
   ],
   hoursNote: 'Consultații pe bază de programare',
   legal: 'SC General Medicine Practice SRL, contract cu CAS Bihor',
-  /** Operator data for the legal pages. null = asked from the owner (questionnaire §7, 2 Dec 2026); pages show a visible placeholder */
+  /** Operator data for the legal pages and the footer (owner's screenshot, 6 Dec 2026). Seat = the clinic address, privacy contact = the clinic email (Cata, 6 Dec) */
   company: {
-    name: 'SC General Medicine Practice SRL',
-    cui: null as string | null,
-    regCom: null as string | null,
-    seat: null as string | null,
-    privacyContact: null as string | null,   // who answers GDPR requests (name, email); until then the clinic email
+    name: 'GENERAL MEDICINE PRACTICE SRL',
+    cui: '37795119' as string | null,
+    regCom: 'J05/1668/2017' as string | null,
+    seat: 'Str. Nicolae Jiga nr. 9, ap. 3, 410028 Oradea, jud. Bihor' as string | null,
+    privacyContact: 'cmgenmed@yahoo.com' as string | null,   // who answers GDPR requests
   },
   /** GA4 measurement id (T8). Empty: no analytics at all; once set, GA loads only after cookie consent */
   ga4: '',

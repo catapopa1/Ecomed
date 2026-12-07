@@ -8,6 +8,13 @@ Public text below is Romanian, with comma-below ș/ț and the *dumneavoastră* t
 
 ## 1. Decisions
 
+**Update, 6 Dec 2026 (Cata, after the call with the owner; plan: `PLAN_raspunsuri.md`):**
+- SEO priority: the 3 service pages first (Medicină de familie, Kinetoterapie, Terapii beauty), Vouchere second.
+- New H1s and leads on Servicii, Kinetoterapie and Terapii beauty, toward the owner's wording (§4). Home keeps „medic de familie Oradea”.
+- **No blog** this deploy: `/blog/` and the old WordPress URLs go to `/` with a temporary 302 (§9). Nothing links to `/blog/`.
+- **`/intrebari-frecvente/`**: one FAQ page with 40 questions and the FAQPage schema. The FAQ sections and their FAQPage schema come off the service pages.
+- **8 extra-service pages** (§4, 20–27). `/investigatii-medicale/` becomes `/ekg/` (301); `/neurofeedback/`, `/terapii-corp/` and `/terapii-fata/` are not built.
+
 **Settled by Cata (24 Nov 2026):**
 - **4 main pages:**
   - Medicină de familie;
@@ -84,17 +91,19 @@ The three services are the SEO pillars, and each has **one strong main page**.
 │
 ├─ /cadouri-de-sarbatori/                      seasonal → 301 to /vouchere/ in 2027
 │
-├─ SERVICII AUXILIARE · PROVISIONAL (after the owner's services list)
-│  ├─ /ecografie/
-│  ├─ /investigatii-medicale/                  EKG · Holter TA · osteodensitometrie
-│  ├─ /kinetoterapie-la-domiciliu/
-│  ├─ /terapie-laser/
-│  ├─ /terapii-corp/
-│  ├─ /terapii-fata/
-│  └─ /neurofeedback/                          only if the owner confirms it
+├─ SERVICII SUPLIMENTARE (owner confirmed all 8, 5 Dec 2026)
+│  ├─ /ecografie/                              → Medicină de familie
+│  ├─ /ekg/                                    → Medicină de familie   ← 301 from /investigatii-medicale/
+│  ├─ /holter-ta/                              → Medicină de familie
+│  ├─ /osteodensitometrie/                     → Medicină de familie
+│  ├─ /kinetoterapie-la-domiciliu/             → Kinetoterapie
+│  ├─ /terapie-laser/                          → Kinetoterapie
+│  ├─ /soundsory/                              → Servicii
+│  └─ /forbrain/                               → Servicii
 │
+├─ /intrebari-frecvente/                       40 questions · FAQPage (new, 6 Dec 2026)
 ├─ /despre-noi/                                (kept)
-├─ /blog/  +  /blog/<slug>/                    (kept; launch set in §5)
+├─ /blog/  +  /blog/<slug>/                    DEFERRED to the next deploy (302 → / until then)
 ├─ /contact/                                   (kept) · interactive request form · ← 301 from /inscrieri/
 ├─ /politica-de-confidentialitate/             (kept, rewritten for GDPR)
 ├─ /politica-cookies/                          (new)
@@ -138,7 +147,8 @@ Bold keyword = the page's primary target. The others are secondary and go in H2s
 - **Keywords:** **servicii medicale Oradea** · clinică Oradea
 - **Title (41):** Servicii medicale Oradea | Clinica Ecomed
 - **Meta (158):** Serviciile Clinicii Ecomed din Oradea: medicină de familie, ecografie, EKG, Holter TA, osteodensitometrie, kinetoterapie, recuperare medicală, terapii beauty.
-- **H1:** Servicii medicale în Oradea
+- **H1:** Clinică medicală în Oradea pentru întreaga familie (owner's wording, 6 Dec 2026)
+- **Lead:** Medicină de familie, recuperare medicală, investigații și terapii specializate, într-un singur loc.
 - **Links out:** the 3 main pages first, then Vouchere, then every auxiliary service
 - **Schema:** CollectionPage + ItemList of the service pages + BreadcrumbList
 
@@ -151,10 +161,12 @@ Bold keyword = the page's primary target. The others are secondary and go in H2s
 
 - **Keywords:** **medicină de familie Oradea** · consultații medic de familie Oradea · medic de familie copii Oradea · înscriere medic de familie Oradea · transfer medic de familie Oradea · medic de familie CAS Oradea · adeverință medicală Oradea · test rapid gripă Oradea
 - **Title (60):** Medicină de familie Oradea, adulți și copii | Clinica Ecomed
-- **Meta (150):** Medic de familie în Oradea pentru adulți și copii: consultații, control periodic, prevenție, boli cronice, rețete și trimiteri. Contract cu CAS Bihor.
+- **Meta (154):** Medicină de familie în Oradea: consultații pentru adulți și copii, prevenție, boli cronice, EKG, Holter TA și ecografie în clinică. Contract cu CAS Bihor.
 - **H1:** Medicină de familie în Oradea, pentru adulți și copii
-- **Links out:** Contact (form), Servicii, related auxiliary pages (when built), Despre noi (Dr. Teușdea), 2–3 blog articles (răceli, gripă, diabet), Contact
-- **Schema:** MedicalWebPage + Service (provider = clinic) + FAQPage + BreadcrumbList
+- **Lead (6 Dec 2026, from the owner's meta):** Consultații pentru adulți și copii, prevenție și monitorizarea bolilor cronice, cu EKG, Holter TA și ecografie chiar în clinică. Contract cu CAS Bihor.
+- **Title note:** the owner asked for „Medic de familie în Oradea | …”. Not taken: home owns „medic de familie Oradea”.
+- **Links out:** Contact (form), Servicii, Ecografie, EKG, Holter TA, Osteodensitometrie, Despre noi (Dr. Teușdea), Întrebări frecvente
+- **Schema:** MedicalWebPage + Service (provider = clinic) + BreadcrumbList (FAQPage moved to `/intrebari-frecvente/`)
 - **Note:** Owns the înscriere/transfer keywords: the steps and documents from the old /inscrieri/ page become a section here; the request goes through the Contact form.
 
 #### 4. `/kinetoterapie/`
@@ -162,11 +174,12 @@ Bold keyword = the page's primary target. The others are secondary and go in H2s
 *Main page 2 · kinetoterapie + recuperare medicală (one page)*
 
 - **Keywords:** **kinetoterapie Oradea** · recuperare medicală Oradea · fiziokinetoterapie Oradea · kinetoterapeut Oradea · fizioterapie Oradea · medic recuperare medicală Oradea · infiltrații Oradea
-- **Title (60):** Kinetoterapie și recuperare medicală Oradea | Clinica Ecomed
-- **Meta (152):** Kinetoterapie și recuperare medicală în Oradea, la clinică sau la domiciliu, cu kinetoterapeut și medic specialist în medicină fizică și de reabilitare.
-- **H1:** Kinetoterapie și recuperare medicală în Oradea
-- **Links out:** Servicii, voucher groups Durere / Recuperare / Picioare / La domiciliu, related auxiliary pages (when built), blog durere de spate, Contact
-- **Schema:** MedicalWebPage + Service + FAQPage + BreadcrumbList
+- **Title (60):** Recuperare medicală și kinetoterapie Oradea | Clinica Ecomed
+- **Meta (153):** Recuperare medicală și kinetoterapie în Oradea, la clinică sau acasă: evaluare, exerciții și terapii cu aparatură, cu medic specialist și kinetoterapeut.
+- **H1:** Recuperare medicală și kinetoterapie în Oradea (owner's wording, 6 Dec 2026)
+- **Lead:** Recăpătați mobilitatea, reduceți durerea și reveniți la activitățile zilnice, cu un program de recuperare făcut pentru dumneavoastră.
+- **Links out:** Servicii, voucher groups Durere / Recuperare / Picioare / La domiciliu, Kinetoterapie la domiciliu, Terapie laser, Întrebări frecvente, Contact
+- **Schema:** MedicalWebPage + Service + BreadcrumbList (FAQPage moved to `/intrebari-frecvente/`)
 - **Note:** Holds both kinetoterapie and recuperare medicală (one page, Cata 24 Nov). Condition keywords stay on the voucher group pages.
 
 #### 5. `/terapii-beauty/`
@@ -174,11 +187,12 @@ Bold keyword = the page's primary target. The others are secondary and go in H2s
 *Main page 3 · beauty for body and face (one page)*
 
 - **Keywords:** **terapii beauty Oradea** · tratament anticelulitic Oradea · tratament facial Oradea · lifting facial fără bisturiu Oradea · remodelare abdominală Oradea · tratament cuperoză Oradea · tratament cearcăne Oradea
-- **Title (58):** Terapii beauty pentru corp și față Oradea | Clinica Ecomed
-- **Meta (153):** Terapii beauty în Oradea, fără ace și fără bisturiu: tratament anticelulitic, remodelare abdominală, lifting facial, cuperoză, cearcăne și terapie laser.
-- **H1:** Terapii beauty pentru corp și față, în Oradea
-- **Links out:** Servicii, voucher groups Corp / Față / Piele, Vouchere hub, Cadouri (in season)
-- **Schema:** WebPage + Service + Offer per package (from vouchers.ts) + FAQPage + BreadcrumbList
+- **Title (60):** Terapii beauty, remodelare corporală Oradea | Clinica Ecomed
+- **Meta (150):** Terapii beauty în Oradea, fără ace și fără bisturiu: remodelare corporală, tratament anticelulitic, rejuvenare facială, lifting, cuperoză și cearcăne.
+- **H1:** Terapii beauty și remodelare corporală în Oradea (owner's wording, 6 Dec 2026)
+- **Lead:** Proceduri non-invazive pentru remodelare corporală, rejuvenare facială și o piele mai sănătoasă, cu aparatură profesională și un plan făcut pentru dumneavoastră.
+- **Links out:** Servicii, voucher groups Corp / Față / Piele, Vouchere hub, Terapie laser, Întrebări frecvente, Cadouri (in season)
+- **Schema:** WebPage + Service + Offer per package (from vouchers.ts) + BreadcrumbList (FAQPage moved to `/intrebari-frecvente/`)
 - **Note:** Owns the body and face treatment keywords until individual pages exist.
 
 #### 6. `/vouchere/`
@@ -313,7 +327,7 @@ Bold keyword = the page's primary target. The others are secondary and go in H2s
 
 #### 17. `/blog/`
 
-*Blog index (old URL kept)*
+*DEFERRED (Cata, 6 Dec 2026): not built this deploy; 302 → `/` (§9). Values kept for the next deploy.*
 
 - **Keywords:** **sfaturi medic de familie** · blog sănătate Oradea
 - **Title (55):** Blog: sfaturi de la medicul de familie | Clinica Ecomed
@@ -343,67 +357,121 @@ Bold keyword = the page's primary target. The others are secondary and go in H2s
 - **Schema:** WebPage + BreadcrumbList
 
 
-### Servicii auxiliare · PROVISIONAL (built only after the owner's services list)
+### Întrebări frecvente (new, 6 Dec 2026)
+
+#### 20b. `/intrebari-frecvente/`
+
+*One FAQ page, 40 questions: 01–14 Medicină de familie · 15–22 Kinetoterapie · 23–30 Terapii beauty · 31–40 Servicii suplimentare*
+
+- **Keywords:** **întrebări frecvente Clinica Ecomed** · întrebări medic de familie Oradea · kinetoterapie sau antiinflamatoare
+- **Title (43):** Întrebări frecvente | Clinica Ecomed Oradea
+- **Meta (140):** Răspunsuri la 40 de întrebări despre medicina de familie, kinetoterapie, terapiile beauty și investigațiile de la Clinica Ecomed din Oradea.
+- **H1:** Întrebări frecvente
+- **Links out:** each answer links to the page that answers it in full (main pages, extra-service pages, Contact)
+- **Schema:** WebPage + **FAQPage with all 40** (the only FAQPage on the site) + BreadcrumbList
+- **Anchors:** `#medicina-de-familie`, `#kinetoterapie`, `#terapii-beauty`, `#servicii-suplimentare`, `#intrebarea-1` … `#intrebarea-40`
+
+
+### Servicii suplimentare (owner confirmed all 8, 5 Dec 2026)
+
+Each page takes its specific keyword from the main page above it and links up to it. Facts the owner hasn't given stay out or are flagged MOCK in `src/data/auxPages.ts`.
 
 #### 20. `/ecografie/`
 
-*Auxiliary service · provisional*
+*Investigație · → Medicină de familie*
 
 - **Keywords:** **ecografie Oradea** · ecografie generală Oradea · medic ecografie Oradea
 - **Title (53):** Ecografie Oradea · Dr. Alina Teușdea | Clinica Ecomed
 - **Meta (153):** Ecografie generală în Oradea, făcută de Dr. Alina Teușdea: investigație cu ultrasunete, nedureroasă și fără radiații. Rezultatul îl discutați cu medicul.
 - **H1:** Ecografie în Oradea
-- **Links out:** Medicină de familie, Investigații, blog „Ce este ecografia”, Contact
-- **Schema:** MedicalWebPage + Service + FAQPage + BreadcrumbList
-- **Note:** Which ecografii exactly (abdominală, tiroidă…) is not in FACTS: TODO (ask Cata). Until then, only „ecografie generală”.
+- **Links out:** Medicină de familie, EKG, Holter TA, Întrebări frecvente #31, Contact
+- **Schema:** MedicalWebPage + Service (provider `#clinic`, areaServed Oradea) + BreadcrumbList
+- **Note:** which ecografii exactly (abdominală, tiroidă…) is not confirmed: only „ecografie generală”.
 
-#### 21. `/investigatii-medicale/`
+#### 21. `/ekg/`
 
-*Auxiliary service · provisional*
+*Investigație · → Medicină de familie (301 from /investigatii-medicale/)*
 
-- **Keywords:** **EKG Oradea** · Holter TA Oradea · osteodensitometrie Oradea
-- **Title (60):** EKG, Holter TA și osteodensitometrie Oradea | Clinica Ecomed
-- **Meta (141):** EKG, Holter TA (monitorizarea tensiunii arteriale 24 de ore) și osteodensitometrie, la Clinica Ecomed din Oradea. Programări la 0785 234 432.
-- **H1:** EKG, Holter TA și osteodensitometrie în Oradea
-- **Links out:** Medicină de familie, Ecografie, blog osteoporoză, Contact
-- **Schema:** MedicalWebPage + Service (one per investigation) + FAQPage + BreadcrumbList
+- **Keywords:** **EKG Oradea** · electrocardiogramă Oradea
+- **Title (48):** EKG (electrocardiogramă) Oradea | Clinica Ecomed
+- **Meta (156):** EKG în Oradea, la Clinica Ecomed: o electrocardiogramă rapidă și nedureroasă, care arată ritmul și activitatea electrică a inimii. Programări: 0785 234 432.
+- **H1:** EKG în Oradea
+- **Links out:** Medicină de familie, Holter TA, Ecografie, Întrebări frecvente #33, Contact
+- **Schema:** MedicalWebPage + Service + BreadcrumbList
 
-#### 22. `/kinetoterapie-la-domiciliu/`
+#### 22. `/holter-ta/`
 
-*Auxiliary service · provisional*
+*Investigație · → Medicină de familie*
+
+- **Keywords:** **Holter TA Oradea** · monitorizare tensiune 24 ore Oradea · holter tensiune Oradea
+- **Title (57):** Holter TA Oradea, tensiunea pe 24 de ore | Clinica Ecomed
+- **Meta (147):** Holter TA în Oradea: tensiunea arterială măsurată automat timp de 24 de ore, în timpul activităților obișnuite. Rezultatul îl discutați cu medicul.
+- **H1:** Holter TA în Oradea
+- **Links out:** Medicină de familie, EKG, Ecografie, Întrebări frecvente #34, Contact
+- **Schema:** MedicalWebPage + Service + BreadcrumbList
+
+#### 23. `/osteodensitometrie/`
+
+*Investigație · → Medicină de familie*
+
+- **Keywords:** **osteodensitometrie Oradea** · test osteoporoză Oradea · densitate osoasă Oradea
+- **Title (42):** Osteodensitometrie Oradea | Clinica Ecomed
+- **Meta (145):** Osteodensitometrie în Oradea: evaluarea densității osoase, utilă pentru depistarea osteoporozei. Rapidă și nedureroasă. Programări: 0785 234 432.
+- **H1:** Osteodensitometrie în Oradea
+- **Links out:** Medicină de familie, Ecografie, Kinetoterapie, Întrebări frecvente #36, Contact
+- **Schema:** MedicalWebPage + Service + BreadcrumbList
+- **Note:** the method (which device) is not in FACTS: the copy stays general.
+
+#### 24. `/kinetoterapie-la-domiciliu/`
+
+*Terapie · → Kinetoterapie*
 
 - **Keywords:** **kinetoterapie la domiciliu Oradea** · fiziokinetoterapie la domiciliu Oradea · recuperare la domiciliu Oradea · recuperare după AVC la domiciliu
 - **Title (50):** Kinetoterapie la domiciliu Oradea | Clinica Ecomed
-- **Meta (159):** Fiziokinetoterapie la domiciliu în Oradea, pentru pacienții care nu se pot deplasa: după AVC, după operație sau cu mobilitate redusă. Pachete de 10 și 15 zile.
-- **H1:** Fiziokinetoterapie la domiciliu în Oradea
-- **Links out:** Voucher group La domiciliu, Kinetoterapie (main page), Despre noi (Dr. Baiduca, Bodogai Anca), blog AVC
-- **Schema:** MedicalWebPage + Service (areaServed Oradea) + FAQPage + BreadcrumbList
+- **Meta (154):** Kinetoterapie la domiciliu în Oradea, pentru pacienții care nu se pot deplasa: după AVC, după operație sau cu mobilitate redusă. Pachete de 10 și 15 zile.
+- **H1:** Kinetoterapie la domiciliu în Oradea
+- **Links out:** Kinetoterapie (main page), voucher group La domiciliu (gift intent stays there), Despre noi (Dr. Baiduca, Bodogai Anca), Întrebări frecvente #37
+- **Schema:** MedicalWebPage + Service (areaServed Oradea) + BreadcrumbList
+- **Note:** prices only from `vouchers.ts` (the VIP packages).
 
-#### 23. `/terapie-laser/`
+#### 25. `/terapie-laser/`
 
-*Auxiliary service · provisional*
+*Terapie · → Kinetoterapie*
 
 - **Keywords:** **terapie laser Oradea** · laser acnee Oradea · tratament cicatrici acneice Oradea · laser herpes zona zoster
 - **Title (57):** Terapie laser Oradea, acnee și cicatrici | Clinica Ecomed
 - **Meta (147):** Terapie laser în Oradea pentru acnee și cicatrici acneice, cuperoză, herpes, zona zoster, cheloide și plăgi, plus laser în pachetele pentru durere.
-- **H1:** Terapie laser în Oradea
-- **Links out:** Voucher groups Piele / Durere, Terapii beauty, Kinetoterapie
-- **Schema:** MedicalWebPage + Service + FAQPage + BreadcrumbList
-- **Note:** Laser HPL (old site) only if the owner's services list confirms it: TODO.
+- **H1:** Terapie cu laser în Oradea
+- **Links out:** Kinetoterapie, Terapii beauty, voucher groups Piele / Durere, Întrebări frecvente #38
+- **Schema:** MedicalWebPage + Service + BreadcrumbList
 
-#### 24. `/neurofeedback/`
+#### 26. `/soundsory/`
 
-*Auxiliary service · provisional*
+*Terapie · → Servicii · all copy MOCK until the owner confirms it*
 
-- **Keywords:** **neurofeedback Oradea**
-- **Title (37):** Neurofeedback Oradea | Clinica Ecomed
-- **Meta (67):** TODO (ask Cata): only if the owner confirms the service is offered.
-- **H1:** Neurofeedback în Oradea
-- **Links out:** TODO
-- **Schema:** MedicalWebPage + Service
-- **Note:** Listed in the approved offer, but unclear in FACTS §7. Built only after the owner's services list.
+- **Keywords:** **Soundsory Oradea**
+- **Title (33):** Soundsory Oradea | Clinica Ecomed
+- **Meta (142):** Soundsory la Clinica Ecomed din Oradea: un program care îmbină muzica și mișcarea, cu căști speciale, pentru echilibru, coordonare și atenție.
+- **H1:** Soundsory în Oradea
+- **Links out:** Servicii, Forbrain, Kinetoterapie, Întrebări frecvente #39, Contact
+- **Schema:** MedicalWebPage + Service + BreadcrumbList
 
-#### 25. `/terapii-corp/`
+#### 27. `/forbrain/`
+
+*Terapie · → Servicii · all copy MOCK until the owner confirms it*
+
+- **Keywords:** **Forbrain Oradea**
+- **Title (32):** Forbrain Oradea | Clinica Ecomed
+- **Meta (145):** Forbrain la Clinica Ecomed din Oradea: căști cu conducție osoasă care vă redau propria voce, pentru exersarea vorbirii, a atenției și a memoriei.
+- **H1:** Forbrain în Oradea
+- **Links out:** Servicii, Soundsory, Întrebări frecvente #40, Contact
+- **Schema:** MedicalWebPage + Service + BreadcrumbList
+
+**Dropped (6 Dec 2026):** `/investigatii-medicale/` (split into /ekg/, /holter-ta/, /osteodensitometrie/; 301 → /ekg/), `/neurofeedback/` and Laser HPL (the owner didn't list them).
+
+### Not built (Cata, 6 Dec 2026: the main pages and voucher groups hold these keywords)
+
+#### — `/terapii-corp/` (not built)
 
 *Auxiliary service · provisional*
 
@@ -414,7 +482,7 @@ Bold keyword = the page's primary target. The others are secondary and go in H2s
 - **Links out:** Voucher group Corp, Terapii beauty (hub), Terapii față
 - **Schema:** WebPage + Service + Offer per package (from vouchers.ts) + FAQPage + BreadcrumbList
 
-#### 26. `/terapii-fata/`
+#### — `/terapii-fata/` (not built)
 
 *Auxiliary service · provisional*
 
@@ -594,15 +662,17 @@ Every URL of the old site was checked (all 10 returned 200, see `_legacy/README.
 
 | Old URL | New URL | Code |
 |---|---|---|
-| `/` · `/despre-noi/` · `/blog/` · `/contact/` · `/politica-de-confidentialitate/` | same | 200 (kept) |
+| `/` · `/despre-noi/` · `/contact/` · `/politica-de-confidentialitate/` | same | 200 (kept) |
+| `/blog/` (blog deferred, 6 Dec 2026) | `/` | **302** until the blog exists |
+| `/investigatii-medicale/` (never built) | `/ekg/` | 301 |
 | `/servicii-medicale/` | `/servicii/` | 301 |
 | `/inscrieri/` | `/contact/` | 301 |
-| `/hello-world/` | `/blog/` | 301 |
-| `/category/…` (incl. `/category/uncategorized/`) | `/blog/` | 301 |
-| `/author/…` (incl. `/author/admin/`) | `/blog/` | 301 |
-| `/feed/`, `/comments/feed/`, `…/feed/` | `/blog/` | 301 |
+| `/hello-world/` | `/` (later `/blog/`) | **302** while the blog is deferred |
+| `/category/…` (incl. `/category/uncategorized/`) | `/` (later `/blog/`) | **302** |
+| `/author/…` (incl. `/author/admin/`) | `/` (later `/blog/`) | **302** |
+| `/feed/`, `/comments/feed/`, `…/feed/` | `/` (later `/blog/`) | **302** |
 | `/sitemap.xml`, `/wp-sitemap.xml`, `/wp-sitemap-*.xml` | `/sitemap-index.xml` | 301 |
-| `/?p=1` (WordPress id of the demo post) | `/blog/` | 301 |
+| `/?p=1` (WordPress id of the demo post) | `/` (later `/blog/`) | **302** |
 | `/wp-admin/…`, `/wp-login.php`, `/xmlrpc.php`, `/wp-content/…`, `/wp-includes/…`, `/wp-json/…` | — | 410 Gone |
 | `http://…` and `www.…` | `https://medicinadefamilieoradea.ro/…` | 301 |
 | any path without trailing slash | same path + `/` | 301 (Apache `DirectorySlash`) |

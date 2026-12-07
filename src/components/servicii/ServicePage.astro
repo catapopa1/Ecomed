@@ -3,13 +3,17 @@
  * The three main service pages (E3–E5, Cata 29 Nov 2026): one template, the same scenes on all three, on the
  * pinned stage (stage.ts: a transition at each boundary, one gesture = one scene, phones too).
  *  1 hero: the H1, lead and tags beside the service's drawing (it draws itself and leans with the pointer)
- *  2 ce includem: a ring gallery, the six items on a turning cylinder (drag, swipe, arrows, dots, keys)
+ *  2 ce includem: a ring gallery, the six items on a turning cylinder (drag, swipe, arrows, dots, keys). The front
+ *    card's „Detalii” opens its detail in place (6 Dec 2026): the ring locks, the rest fades, the card grows in
+ *    its own plane and the detail fades in; Înapoi, ×, Esc, a click outside or the scene moving on close it
  *  3 a two-way switch (înscriere / transfer · clinică / domiciliu · corp / față) with its panel
  *  4 cum decurge: the line graph Cata sent (numbered circles left and right of a spine, drawn in)
+ *  · de ce ne aleg pacienții (WhyUs; only where the data sets `why`: Medicină de familie)
  *  5 echipa · 6 vouchere (the home gallery, only this service's groups; not on Medicină de familie)
- *  7 întrebări frecvente · 8 the call, then the footer rises over the stage
+ *  7 the call (with a button to /intrebari-frecvente/; the FAQ scene moved there on 6 Dec 2026), then the footer
  * Every scene's content comes in once its entrance has finished (the stage marks it `settled`) and leaves as the
- * next entrance starts; the section titles stay. No JS / reduced motion: plain stacked sections, all visible.
+ * next entrance starts; the section titles stay. No JS / reduced motion: plain stacked sections, all visible
+ * (no JS: the ring's cards stacked, each with its detail under it; reduced motion: the detail swaps in, no growth).
  * Copy: src/data/servicePages.ts (lines marked MOCK).
  */
 import { Image } from 'astro:assets';
@@ -18,7 +22,9 @@ import Button from '../ui/Button.astro';
 import Icon from '../ui/Icon.astro';
 import VoucherGallery from '../home/VoucherGallery.astro';
 import ServiceArt from './ServiceArt.astro';
-import { site } from '../../data/site';
+import StepGraph from './StepGraph.astro';
+import CallScene from './CallScene.astro';
+import WhyUs from '../ui/WhyUs.astro';
 import type { ServicePageData } from '../../data/servicePages';
 import pTeusdea from '../../assets/staff/dr-teusdea-alina.jpg';
 import pBaiduca from '../../assets/staff/dr-baiduca-alexandru-echipa.jpg';
@@ -38,13 +44,17 @@ const STAFF: Record<string, { img: ImageMetadata; r: string; m: string; c: strin
 const team = p.team.names.map((n) => ({ n, ...STAFF[n] }));
 const pad = (n: number) => String(n).padStart(2, '0');
 const seed = { 'medicina-de-familie': 500, kinetoterapie: 520, 'terapii-beauty': 540 }[p.id];
-/* the scenes in order; each names its ground and how it enters */
-const keys = ['inc', 'sw', 'steps', 'team', ...(p.groups?.length ? ['v'] : []), 'faq', 'call'];
-const TX: Record<string, string> = { inc: 'zoomslide', sw: 'iris', steps: 'blinds', team: 'cube', v: 'portal', faq: 'diagonal', call: 'lift' };
+/* „De ce ne aleg pacienții” (WhyUs, 6 Dec 2026): only where the data sets `why` (Medicină de familie) */
+const whyOn = !!p.why;
+/* the scenes in order; each names its ground and how it enters. Grounds alternate dark / light: WhyUs on orange
+   after the light team (Cata 6 Dec: after Echipa, as on home), before the navy call; with the FAQ gone the vouchers sit on peach (as on home), so the navy
+   call never follows a navy scene */
+const keys = ['inc', 'sw', 'steps', 'team', ...(whyOn ? ['why'] : []), ...(p.groups?.length ? ['v'] : []), 'call'];
+const TX: Record<string, string> = { inc: 'zoomslide', sw: 'iris', steps: 'blinds', why: 'cube', team: 'diagonal', v: 'portal', call: 'lift' };
 const num = (k: string) => pad(keys.indexOf(k) + 1);
 const inc = p.inc.items, steps = p.steps.items, tabs = p.sw.tabs;
-/* the graph's colours, one per step: sky to orange (brand tones) */
-const STEP_C = ['#9CC8F0', '#5E93D6', '#FFB547', '#FD9E01', '#FF9C7E'];
+/* a list item written „Nume: rost” shows the name in bold */
+const chip = (s: string) => { const i = s.indexOf(': '); return i < 0 ? { b: '', r: s } : { b: s.slice(0, i), r: s.slice(i + 2) }; };
 ---
 <div data-stage data-stage-footer class="sp" style={`--c:${p.colour}`}>
   <!-- ═══ 1 · hero ═══ -->
@@ -76,12 +86,38 @@ const STEP_C = ['#9CC8F0', '#5E93D6', '#FFB547', '#FD9E01', '#FF9C7E'];
             {inc.map((x, k) => (
               <li class:list={['rg-c', { on: k === 0 }]} style={`--k:${k}`} data-k={k} aria-hidden={k === 0 ? 'false' : 'true'}>
                 <div class="rg-card">
-                  <span class="rg-tag"><Icon name="check" size="0.85rem" stroke={2.8} />Inclus</span>
-                  <span class="rg-n">{pad(k + 1)} / {pad(inc.length)}</span>
-                  <span class="rg-ic"><Icon name={x.icon} size="2.6rem" stroke={1.7} /></span>
-                  <h3>{x.t}</h3>
-                  <span class="rg-div" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <p>{x.d}</p>
+                  <!-- the short face -->
+                  <div class="rg-face">
+                    <span class="rg-tag"><Icon name="check" size="0.85rem" stroke={2.8} />Inclus</span>
+                    <span class="rg-n">{pad(k + 1)} / {pad(inc.length)}</span>
+                    <span class="rg-ic"><Icon name={x.icon} size="2.6rem" stroke={1.7} /></span>
+                    <h3>{x.t}</h3>
+                    <span class="rg-div" aria-hidden="true"><i></i><i></i><i></i></span>
+                    <p>{x.d}</p>
+                    <button type="button" class="rg-go" aria-expanded="false" aria-controls={`rgm-${k}`} tabindex={k === 0 ? 0 : -1}>
+                      <span>Detalii</span><i aria-hidden="true"><Icon name="arrow" size="1rem" stroke={2.2} /></i>
+                    </button>
+                  </div>
+                  <!-- the detail, shown in place of the face when the card opens -->
+                  <div class="rg-more" id={`rgm-${k}`} role="region" aria-labelledby={`rgh-${k}`}>
+                    <button type="button" class="rg-x" aria-label="Închideți detaliile"><Icon name="x" size="1.25rem" stroke={2.2} /></button>
+                    <div class="rg-mi">
+                      <p class="rg-me" style="--m:0"><span class="rg-mic" aria-hidden="true"><Icon name={x.icon} size="1.05rem" stroke={2} /></span>{x.t}</p>
+                      <h3 id={`rgh-${k}`} tabindex="-1" style="--m:1">{x.more.title}</h3>
+                      <p class="rg-intro" style="--m:2">{x.more.intro}</p>
+                      {x.more.list?.length ? (
+                        <ul class:list={['rg-chips', { pairs: x.more.list.some((s) => s.includes(': ')) }]} role="list" style="--m:3">
+                          {x.more.list.map((s) => { const c = chip(s); return <li><Icon name="check" size="0.8rem" stroke={2.8} /><span>{c.b && <b>{c.b}</b>}{c.r}</span></li>; })}
+                        </ul>
+                      ) : null}
+                      {x.more.links?.length ? (
+                        <div class="rg-links" style="--m:4">
+                          {x.more.links.map((l) => <a href={l.href} class="rg-link">{l.label}<i aria-hidden="true"><Icon name="arrow" size="0.95rem" stroke={2.2} /></i></a>)}
+                        </div>
+                      ) : null}
+                      <button type="button" class="rg-back" style="--m:5"><Icon name="arrow-left" size="1.05rem" stroke={2.2} />Înapoi</button>
+                    </div>
+                  </div>
                 </div>
               </li>
             ))}
@@ -93,6 +129,18 @@ const STEP_C = ['#9CC8F0', '#5E93D6', '#FFB547', '#FD9E01', '#FF9C7E'];
           <button type="button" class="arw next" aria-label="Următor"><Icon name="arrow" size="1.15rem" stroke={2} /></button>
         </div>
       </div>
+      <!-- no JS: the cards stacked, each with its detail under it -->
+      <noscript><style is:inline>
+        /* !important: the scoped rules carry Astro's attribute selectors, so they outrank these */
+        .sp .rg .rg-stage { height: auto !important; perspective: none !important; cursor: auto !important; }
+        .sp .rg .rg-ring { position: static !important; width: auto !important; max-width: 46rem !important; margin: 0 auto !important; transform: none !important; display: grid !important; gap: 1.2rem !important; }
+        .sp .rg .rg-c { position: relative !important; transform: none !important; }
+        .sp .rg .rg-card { height: auto !important; width: auto !important; margin: 0 !important; opacity: 1 !important; }
+        .sp .rg .rg-face { position: relative !important; inset: auto !important; padding-bottom: 0.4rem !important; }
+        .sp .rg .rg-more { position: relative !important; left: auto !important; width: auto !important; translate: none !important; opacity: 1 !important; visibility: visible !important; overflow: visible !important; }
+        .sp .rg .rg-mi > * { opacity: 1 !important; translate: none !important; }
+        .sp .rg .rg-ctl, .sp .rg .rg-go, .sp .rg .rg-x, .sp .rg .rg-back, .sp .rg .rg-me { display: none !important; }
+      </style></noscript>
     </Section>
   </div>
 
@@ -137,18 +185,7 @@ const STEP_C = ['#9CC8F0', '#5E93D6', '#FFB547', '#FD9E01', '#FF9C7E'];
   <div class="scene" data-tx={TX.steps}>
     <Section ground="navy" seed={seed + 3} aria-labelledby="h-steps">
       <header class="sh"><p class="eb">{num('steps')} · Pas cu pas</p><h2 id="h-steps">{p.steps.title}</h2></header>
-      <ol class="tl" style={`--n:${steps.length}`}>
-        <i class="tl-spine" aria-hidden="true"></i>
-        {steps.map((s, k) => (
-          <li class={k % 2 ? 'tl-r' : 'tl-l'} style={`--k:${k};--sc:${STEP_C[k % STEP_C.length]}`}>
-            <i class="tl-ln" aria-hidden="true"></i><i class="tl-dot" aria-hidden="true"></i>
-            <span class="tl-pt">
-              <span class="tl-c" aria-hidden="true">{pad(k + 1)}</span>
-              <span class="tl-card"><strong>{s.t}</strong><span class="tl-d">{s.d}</span></span>
-            </span>
-          </li>
-        ))}
-      </ol>
+      <StepGraph items={steps} />
     </Section>
   </div>
 
@@ -172,72 +209,28 @@ const STEP_C = ['#9CC8F0', '#5E93D6', '#FFB547', '#FD9E01', '#FF9C7E'];
     </Section>
   </div>
 
+  <!-- ═══ · de ce ne aleg pacienții (WhyUs; only where the data sets `why`) ═══ -->
+  {whyOn && (
+    <div class="scene" data-tx={TX.why}>
+      <WhyUs ground="orange" seed={seed + 6} eyebrow={`${num('why')} · De ce Ecomed`} hid="h-why" />
+    </div>
+  )}
+
   <!-- ═══ 6 · vouchere: the home gallery, this service's groups only ═══ -->
   {p.groups?.length ? (
     <div class="scene" data-tx={TX.v}>
-      <Section ground="navy" seed={seed + 5} id="vouchere" aria-labelledby="h-v">
+      <Section ground="peach" seed={seed + 5} id="vouchere" aria-labelledby="h-v">
         <header class="sh"><p class="eb">{num('v')} · Vouchere</p><h2 id="h-v">Pachete pentru dumneavoastră sau cadou</h2></header>
         <div data-in><VoucherGallery groups={p.groups} /></div>
       </Section>
     </div>
   ) : null}
 
-  <!-- ═══ 7 · întrebări frecvente ═══ -->
-  <div class="scene" data-tx={TX.faq}>
-    <Section ground="peach" seed={seed + 6} aria-labelledby="h-faq">
-      <div class="fq">
-        <div class="fq-side">
-          <header class="sh sh-l"><p class="eb">{num('faq')} · Întrebări frecvente</p><h2 id="h-faq">Ce ne întreabă pacienții</h2></header>
-          <div class="fq-ask" data-in>
-            <p>Nu ați găsit răspunsul? Sunați-ne, vă răspundem cu drag.</p>
-            <Button variant="call" />
-          </div>
-        </div>
-        <div class="fq-list" data-faq>
-          {p.faq.map((f, k) => (
-            <div class:list={['fq-i', 'liquid', { on: k === 0 }]} data-in style={`--i:${k}`}>
-              <h3><button type="button" id={`fqb-${k}`} aria-expanded={k === 0 ? 'true' : 'false'} aria-controls={`fqa-${k}`}><span>{f.q}</span><i class="pm" aria-hidden="true"></i></button></h3>
-              <div class="fq-a" id={`fqa-${k}`} role="region" aria-labelledby={`fqb-${k}`}><div><p>{f.a}</p></div></div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </Section>
-  </div>
-
-  <!-- ═══ 8 · call; the footer rises over it ═══ -->
+  <!-- ═══ 7 · call (with the FAQ button); the footer rises over it ═══ -->
   <div class="scene" data-tx={TX.call}>
-    <Section ground="navy" seed={seed + 7} class="sp-call" aria-labelledby="h-call">
-      <div class="cl">
-        <div class="cl-txt">
-          <p class="eb cl-eb">Programări</p>
-          <h2 id="h-call">{p.call.title}</h2>
-          <p class="cl-lead">{p.call.lead}</p>
-          <!-- the call box (Cata: "remake"): the number as a big orange-lit strip on top, address and hours as two even halves under it -->
-          <div class="cl-box liquid" data-in>
-            <a class="cl-call" href={site.phoneHref}>
-              <span class="cl-ic cl-ic-lg"><Icon name="phone" size="1.5rem" stroke={1.9} /></span>
-              <span class="cl-cl"><small>Sunați-ne pentru programare</small><b>{site.phone}</b></span>
-              <span class="cl-go" aria-hidden="true"><Icon name="arrow" size="1.2rem" stroke={2.2} /></span>
-            </a>
-            <div class="cl-row">
-              <div class="cl-cell">
-                <span class="cl-ic"><Icon name="map-pin" size="1.15rem" stroke={1.9} /></span>
-                <strong>Adresa</strong>
-                <a href={site.mapsHref} target="_blank" rel="noopener">{site.street}<br />{site.city}</a>
-              </div>
-              <div class="cl-cell">
-                <span class="cl-ic"><Icon name="clock" size="1.15rem" stroke={1.9} /></span>
-                <strong>Program</strong>
-                <span class="cl-hrs">{site.hours.map((h) => <span><span>{h.days}</span> <b class="nw">{h.time}</b></span>)}</span>
-              </div>
-            </div>
-          </div>
-          <div class="btns cl-btns" data-in style="--i:1"><Button variant="secondary" size="lg" href="/contact/" iconEnd="arrow">Scrieți-ne pe pagina de contact</Button></div>
-        </div>
-        <div class="cl-art" data-in style="--i:1" aria-hidden="true"><div class="plate"><ServiceArt art={p.art} class="art-p" /></div></div>
-      </div>
-    </Section>
+    <CallScene seed={seed + 7} title={p.call.title} lead={p.call.lead} faqHref={`/intrebari-frecvente/#${p.id}`}>
+      <div slot="art" class="cl-art" data-in style="--i:1" aria-hidden="true"><div class="plate"><ServiceArt art={p.art} class="art-p" /></div></div>
+    </CallScene>
   </div>
 </div>
 
@@ -267,15 +260,23 @@ const STEP_C = ['#9CC8F0', '#5E93D6', '#FFB547', '#FD9E01', '#FF9C7E'];
   // ── ce includem: the ring. k is unbounded so the ring always turns the way it was pushed ──
   document.querySelectorAll<HTMLElement>('[data-ring]').forEach((rg) => {
     const stage = rg.querySelector<HTMLElement>('.rg-stage')!;
+    const ctl = rg.querySelector<HTMLElement>('.rg-ctl')!;
     const cards = [...rg.querySelectorAll<HTMLElement>('.rg-c')];
     const dots = [...rg.querySelectorAll<HTMLButtonElement>('[data-dot]')];
     const n = cards.length, step = 360 / n;
     let k = 0;
+    // the open card (its index), and a short lock while it closes
+    let open = -1, busy = 0;
+    const locked = () => open >= 0 || busy > 0;
     const go = (to: number) => {
+      if (locked()) return;
       k = to;
       rg.style.setProperty('--a', `${-k * step}deg`);
       const f = mod(k, n);
-      cards.forEach((c, i) => { c.classList.toggle('on', i === f); c.setAttribute('aria-hidden', String(i !== f)); });
+      cards.forEach((c, i) => {
+        c.classList.toggle('on', i === f); c.setAttribute('aria-hidden', String(i !== f));
+        c.querySelector<HTMLElement>('.rg-go')!.tabIndex = i === f ? 0 : -1;   // only the front card's „Detalii” works
+      });
       dots.forEach((d, i) => d.setAttribute('aria-current', String(i === f)));
     };
     const toward = (i: number) => { let d = mod(i - mod(k, n), n); if (d > n / 2) d -= n; if (d) go(k + d); };
@@ -283,13 +284,14 @@ const STEP_C = ['#9CC8F0', '#5E93D6', '#FFB547', '#FD9E01', '#FF9C7E'];
     rg.querySelector('.next')!.addEventListener('click', () => go(k + 1));
     dots.forEach((d, i) => d.addEventListener('click', () => toward(i)));
     stage.addEventListener('keydown', (e) => {
+      if (locked()) return;
       if (e.key === 'ArrowRight') { e.preventDefault(); go(k + 1); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); go(k - 1); }
     });
     // drag sideways (mouse or finger); the axis is decided after 6px, so a vertical swipe still pages
     let id = -1, x0 = 0, y0 = 0, dx = 0, t0 = 0, per = 1, axis: '' | 'x' | 'y' = '', dragged = false;
     stage.addEventListener('pointerdown', (e) => {
-      if (e.button) return;
+      if (e.button || locked()) return;
       id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dx = 0; axis = ''; t0 = performance.now(); dragged = false;
       per = step / Math.max(120, cards[0].offsetWidth);       // a drag one card wide turns one step
     });
@@ -320,6 +322,73 @@ const STEP_C = ['#9CC8F0', '#5E93D6', '#FFB547', '#FD9E01', '#FF9C7E'];
     // a click on a side card turns it to the front (not after a drag)
     cards.forEach((c, i) => c.addEventListener('click', () => { if (!dragged) toward(i); dragged = false; }));
     // touches inside the ring never move the page sideways (pager.ts honours data-sideways; this stops the rest)
+
+    // ── „Detalii”: the front card opens in place (Cata, 6 Dec 2026). CSS runs the steps from two classes:
+    // .open (the face and the rest fade, the card grows, the detail rises in) and .closing (the exact reverse);
+    // JS only measures how tall the open card can be and moves the focus ──
+    const scene = rg.closest<HTMLElement>('.scene');
+    const sec = rg.closest<HTMLElement>('.section');
+    const phone = matchMedia('(max-width: 820px)');
+    const px = (v: string) => parseFloat(v) || 0;
+    // desktop ≈ 1.3× the closed card (more if the detail needs it); phones: all the room under the title
+    const fit = (i: number) => {
+      const closed = stage.offsetHeight;
+      const inner = sec?.querySelector<HTMLElement>(':scope > .section-inner') ?? sec;
+      let room = Infinity;
+      if (sec && inner) {
+        const cs = getComputedStyle(sec);
+        const box = Math.max(sec.clientHeight, innerHeight) - px(cs.paddingTop) - px(cs.paddingBottom);
+        const other = inner.offsetHeight - closed - ctl.offsetHeight - px(getComputedStyle(ctl).marginTop);
+        room = box - other - (phone.matches ? 0 : px(getComputedStyle(document.documentElement).fontSize));
+      }
+      const need = cards[i].querySelector<HTMLElement>('.rg-mi')!.offsetHeight;
+      const want = phone.matches ? room : Math.max(closed * 1.3, need);
+      rg.style.setProperty('--oh', `${Math.round(Math.max(closed, Math.min(want, room)))}px`);
+    };
+    const show = (i: number) => {
+      if (locked() || i !== mod(k, n)) return;
+      open = i;
+      const c = cards[i];
+      fit(i);
+      rg.classList.remove('closing');
+      rg.classList.add('open');
+      c.classList.add('open');
+      ctl.inert = true;
+      c.querySelector('.rg-go')!.setAttribute('aria-expanded', 'true');
+      c.querySelector<HTMLElement>('.rg-more h3')!.focus({ preventScroll: true });
+    };
+    // user: Înapoi, ×, Esc, a click outside (the focus goes back to „Detalii”); auto: the scene moved on
+    const hide = (user: boolean) => {
+      if (open < 0) return;
+      const c = cards[open], btn = c.querySelector<HTMLButtonElement>('.rg-go')!;
+      const had = c.contains(document.activeElement);
+      open = -1;
+      rg.classList.remove('open');
+      c.classList.remove('open');
+      btn.setAttribute('aria-expanded', 'false');
+      ctl.inert = false;
+      if (user && had) btn.focus({ preventScroll: true });
+      else if (had) (document.activeElement as HTMLElement | null)?.blur();
+      if (still.matches) return;
+      rg.classList.add('closing');
+      clearTimeout(busy);
+      busy = window.setTimeout(() => { busy = 0; rg.classList.remove('closing'); }, 760);
+    };
+    cards.forEach((c, i) => {
+      c.querySelector('.rg-go')!.addEventListener('click', (e) => { if (i !== mod(k, n)) return; e.stopPropagation(); show(i); });
+      c.querySelector('.rg-x')!.addEventListener('click', (e) => { e.stopPropagation(); hide(true); });
+      c.querySelector('.rg-back')!.addEventListener('click', (e) => { e.stopPropagation(); hide(true); });
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open >= 0) hide(true); });
+    document.addEventListener('click', (e) => {
+      if (open < 0) return;
+      const card = cards[open].querySelector('.rg-card')!;
+      if (!card.contains(e.target as Node)) hide(true);
+    });
+    // the stage takes `settled` off the scene as the page moves on: the card closes with it
+    if (scene) new MutationObserver(() => { if (open >= 0 && rg.closest('.stage-on') && !scene.classList.contains('settled')) hide(false); })
+      .observe(scene, { attributes: true, attributeFilter: ['class'] });
+    addEventListener('resize', () => { if (open >= 0) fit(open); });
     go(0);
   });
 
@@ -347,14 +416,6 @@ const STEP_C = ['#9CC8F0', '#5E93D6', '#FFB547', '#FD9E01', '#FF9C7E'];
     });
   });
 
-  // ── întrebări: one answer open at a time ──
-  document.querySelectorAll<HTMLElement>('[data-faq]').forEach((box) => {
-    const items = [...box.querySelectorAll<HTMLElement>('.fq-i')];
-    items.forEach((it) => it.querySelector('button')!.addEventListener('click', () => {
-      const open = !it.classList.contains('on');
-      items.forEach((x) => { const y = x === it && open; x.classList.toggle('on', y); x.querySelector('button')!.setAttribute('aria-expanded', String(y)); });
-    }));
-  });
 </script>
 
 <style>
@@ -419,20 +480,21 @@ const STEP_C = ['#9CC8F0', '#5E93D6', '#FFB547', '#FD9E01', '#FF9C7E'];
   .o2 { width: 46%; aspect-ratio: 1; right: -6%; bottom: 2%; background: radial-gradient(closest-side, rgb(253 158 1 / 0.45), transparent); filter: blur(1.5rem); }
 
   /* ═══ 2 · the ring gallery ═══ */
-  .rg { --w: 33rem; --R: calc(var(--w) * 1.04); --a: 0deg; --spin: 0deg; margin: 2.2rem auto 0; max-width: var(--container-page); }
+  /* --sh: the closed stage's height; --ow / --oh: the open card's width and height (--oh measured by the script) */
+  .rg { --w: 33rem; --R: calc(var(--w) * 1.04); --a: 0deg; --spin: 0deg; --sh: 28.5rem; --ow: calc(var(--w) * 1.35); --oh: calc(var(--sh) * 1.3); --ab: 3rem;
+    --ez: cubic-bezier(0.22, 1, 0.36, 1); margin: 2.2rem auto 0; max-width: var(--container-page); }
   /* arriving, the ring turns a third of the way round into place */
   .sp.stage-on > .scene:not(.settled) .rg { --spin: 110deg; }
-  .rg-stage { position: relative; height: 26rem; perspective: 1700px; perspective-origin: 50% 35%; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; outline: none; }
+  .rg-stage { position: relative; height: var(--sh); perspective: 1700px; perspective-origin: 50% 35%; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; outline: none; }
   .rg.drag .rg-stage { cursor: grabbing; }
+  .rg.open .rg-stage, .rg.closing .rg-stage { cursor: auto; }
   .rg-stage:focus-visible { outline: 2px solid var(--color-sky-300); outline-offset: 0.6rem; border-radius: 1.6rem; }
   .rg-ring { position: absolute; left: 50%; top: 0; width: var(--w); height: 100%; margin: 0 0 0 calc(var(--w) / -2); padding: 0; list-style: none;
     transform-style: preserve-3d; transform: translateZ(calc(var(--R) * -1)) rotateY(calc(var(--a) + var(--spin)));
     transition: transform 950ms cubic-bezier(0.22, 1, 0.36, 1); }
   .rg.drag .rg-ring { transition: none; }
   .rg-c { position: absolute; inset: 0; transform: rotateY(calc(var(--k) * 360deg / var(--n))) translateZ(var(--R)); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-  .rg-card { box-sizing: border-box; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.8rem; padding: 1.8rem 1.6rem; text-align: center;
-    border-radius: 1.8rem; position: relative;
-    overflow: hidden;
+  .rg-card { box-sizing: border-box; position: relative; width: 100%; height: 100%; margin: 0; border-radius: 1.8rem; overflow: hidden;
     /* the service colour from the top, a warm orange glow from the bottom, a dotted corner */
     background:
       radial-gradient(60% 45% at 50% 108%, rgb(253 158 1 / 0.38), transparent 70%),
@@ -444,20 +506,89 @@ const STEP_C = ['#9CC8F0', '#5E93D6', '#FFB547', '#FD9E01', '#FF9C7E'];
   /* an orange bar across the top */
   .rg-card::before { content: ''; position: absolute; top: 0; left: 50%; width: 7rem; height: 0.35rem; margin-left: -3.5rem; border-radius: 0 0 0.4rem 0.4rem;
     background: linear-gradient(90deg, var(--c), var(--color-orange)); }
+  .rg-c.on .rg-card { opacity: 1; box-shadow: inset 0 0 0 1.5px var(--c), 0 0 0 0.45rem color-mix(in srgb, var(--c) 18%, transparent), 0 2.6rem 4rem -2rem rgb(0 0 0 / 0.8); }
+  /* the face: tag, number, icon, title, divider, the short text and „Detalii” */
+  .rg-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.8rem; padding: 1.8rem 1.6rem; text-align: center; }
   .rg-tag { position: absolute; top: 1.1rem; left: 1.2rem; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.75rem 0.3rem 0.5rem; border-radius: 999px;
     background: var(--color-orange); color: var(--color-navy-900); font-size: 0.85rem; font-weight: 700; letter-spacing: 0.03em; }
   .rg-div { display: flex; gap: 0.4rem; }
   .rg-div i { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--c); }
   .rg-div i:nth-child(2) { width: 1.8rem; border-radius: 999px; background: var(--color-orange); }
   .rg-div i:nth-child(3) { background: #FF9C7E; }
-  .rg-c.on .rg-card { opacity: 1; box-shadow: inset 0 0 0 1.5px var(--c), 0 0 0 0.45rem color-mix(in srgb, var(--c) 18%, transparent), 0 2.6rem 4rem -2rem rgb(0 0 0 / 0.8); }
   .rg-n { position: absolute; top: 1.2rem; right: 1.4rem; font-size: 1rem; font-weight: 700; letter-spacing: 0.08em; color: var(--color-sky-300); }
   .rg-ic { position: relative; display: grid; place-items: center; width: 5.8rem; height: 5.8rem; border-radius: 50%; background: var(--c); color: var(--color-navy-900);
     box-shadow: 0 1rem 2rem -0.9rem var(--c), 0 0 0 0.55rem color-mix(in srgb, var(--c) 22%, transparent), 0 0 0 1.15rem rgb(253 158 1 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.6); }
-  .rg-card h3 { position: relative; margin: 0.6rem 0 0; font-size: 2.05rem; line-height: 1.2; font-weight: 700; color: white; text-wrap: balance; }
-  .rg-card p { position: relative; margin: 0; max-width: 25rem; font-size: 1.32rem; line-height: 1.5; color: var(--ctx-muted); text-wrap: pretty; }
-  .rg-ctl { display: flex; align-items: center; justify-content: center; gap: 1.2rem; margin-top: 1.6rem; }
-  .arw { all: unset; box-sizing: border-box; cursor: pointer; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%;
+  .rg-face h3 { position: relative; margin: 0.6rem 0 0; font-size: 2.05rem; line-height: 1.2; font-weight: 700; color: white; text-wrap: balance; }
+  .rg-face p { position: relative; margin: 0; max-width: 25rem; font-size: 1.32rem; line-height: 1.5; color: var(--ctx-muted); text-wrap: pretty; }
+  /* „Detalii”: a glass pill with the arrow in an orange disc; only the front card shows it */
+  .rg-go { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 0.65rem; min-height: 2.75rem; margin-top: 0.35rem; padding: 0.3rem 0.32rem 0.3rem 1.2rem;
+    border-radius: 999px; font-size: 1.08rem; font-weight: 700; color: white; background: rgb(255 255 255 / 0.1); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 75%, transparent);
+    transition: background-color 200ms ease, transform 160ms ease-out, opacity 300ms ease, visibility 0s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .rg-go i { display: grid; place-items: center; width: 2.15rem; height: 2.15rem; border-radius: 50%; background: var(--color-orange); color: var(--color-navy-900); transition: translate 200ms var(--ez); }
+  .rg-c:not(.on) .rg-go { opacity: 0; visibility: hidden; transition: opacity 200ms ease, visibility 0s linear 200ms; }
+  .rg-go:active { transform: scale(0.97); }
+  .rg-go:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+  @media (hover: hover) and (pointer: fine) { .rg-go:hover { background: rgb(255 255 255 / 0.18); } .rg-go:hover i { translate: 0.15rem 0; } }
+
+  /* the detail: laid out at the open width from the start (no reflow while the card grows), hidden until open */
+  .rg-more { position: absolute; top: 0; bottom: 0; left: 50%; width: var(--ow); translate: -50% 0; display: flex; flex-direction: column;
+    overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; visibility: hidden; }
+  .rg-mi { box-sizing: border-box; margin: auto 0; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 2.5rem 3rem 2.1rem; }
+  .rg-me { display: inline-flex; align-items: center; gap: 0.55rem; margin: 0; padding: 0.3rem 0.9rem 0.3rem 0.3rem; border-radius: 999px; background: rgb(255 255 255 / 0.08);
+    font-size: 0.8rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-sky-300); }
+  .rg-mic { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--c); color: var(--color-navy-900); }
+  .rg-more h3 { margin: 0.9rem 0 0; max-width: 34rem; font-size: 2.1rem; line-height: 1.15; font-weight: 700; color: white; text-wrap: balance; outline: none; }
+  .rg-intro { margin: 0.8rem 0 0; max-width: 36rem; font-size: 1.2rem; line-height: 1.55; color: var(--ctx-muted); text-wrap: pretty; }
+  .rg-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; max-width: 38rem; margin: 1.3rem 0 0; padding: 0; list-style: none; }
+  .rg-chips li { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.42rem 0.95rem 0.42rem 0.45rem; border-radius: 999px; font-size: 1.02rem; font-weight: 600; line-height: 1.25; color: white;
+    background: rgb(255 255 255 / 0.08); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 50%, transparent); }
+  .rg-chips li :global(svg) { flex: none; padding: 0.22rem; border-radius: 50%; background: var(--c); color: var(--color-navy-900); box-sizing: content-box; }
+  /* „Nume: rost” chips: the name bold, the use muted after it */
+  .rg-chips.pairs li { color: var(--ctx-muted); font-weight: 500; }
+  .rg-chips b { margin-right: 0.4em; font-weight: 700; color: white; }
+  .rg-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1.25rem; }
+  .rg-link { display: inline-flex; align-items: center; gap: 0.55rem; min-height: 2.6rem; padding: 0.25rem 0.3rem 0.25rem 1.05rem; border-radius: 999px; box-sizing: border-box;
+    font-size: 1rem; font-weight: 700; color: var(--color-navy-900); background: white; text-decoration: none; box-shadow: 0 0.8rem 1.6rem -1rem rgb(0 0 0 / 0.6);
+    transition: transform 160ms ease-out; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .rg-link i { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--color-orange); color: var(--color-navy-900); transition: translate 200ms var(--ez); }
+  .rg-link:active { transform: scale(0.97); }
+  .rg-link:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+  @media (hover: hover) and (pointer: fine) { .rg-link:hover i { translate: 0.15rem 0; } }
+  .rg-back { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; margin-top: 1.5rem; padding: 0 1.4rem 0 1.05rem;
+    border-radius: 999px; font-size: 1.04rem; font-weight: 700; color: white; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.35);
+    transition: background-color 200ms ease, transform 160ms ease-out; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .rg-x { all: unset; position: absolute; top: 1rem; right: 1rem; z-index: 2; box-sizing: border-box; cursor: pointer; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%;
+    color: white; background: rgb(255 255 255 / 0.1); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .rg-back:active, .rg-x:active { transform: scale(0.95); }
+  .rg-back:focus-visible, .rg-x:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+  @media (hover: hover) and (pointer: fine) { .rg-back:hover, .rg-x:hover { background-color: rgb(255 255 255 / 0.16); } }
+  /* hidden until the card opens (after the buttons' `all: unset`, and more specific than it) */
+  .rg-more .rg-mi > *, .rg-more .rg-x { opacity: 0; translate: 0 0.6rem; }
+
+  /* opening: 1 the face, the side cards, the arrows and dots fade (~180 ms); 2 the card grows in its own plane, the stage
+     with it; 3 the detail rises in, one line after another (~250 ms). Width and height, never scale: the text stays sharp */
+  .rg.open .rg-c:not(.open) { pointer-events: none; }
+  .rg.open .rg-c:not(.open) .rg-card { opacity: 0; transition: opacity 220ms ease; }
+  .rg.open .rg-face { opacity: 0; visibility: hidden; transition: opacity 180ms cubic-bezier(0.4, 0, 1, 1), visibility 0s linear 180ms; }
+  .rg.open .rg-stage { height: var(--oh); transition: height 440ms var(--ez) 120ms; }
+  /* background-size: the lone corner dot (2nd layer) reads as a stray speck in the open card's top-left: it steps out */
+  .rg-c.open .rg-card { width: var(--ow); margin-left: calc((100% - var(--ow)) / 2); background-size: auto, 0 0, auto;
+    transition: width 440ms var(--ez) 120ms, margin-left 440ms var(--ez) 120ms, opacity 600ms ease, box-shadow 600ms ease; }
+  .rg.open .rg-ctl { opacity: 0; height: 0; margin-top: 0; pointer-events: none; transition: opacity 180ms ease, height 440ms var(--ez) 120ms, margin-top 440ms var(--ez) 120ms; }
+  .rg-c.open .rg-more { visibility: visible; }
+  .rg .rg-c.open .rg-mi > *, .rg .rg-c.open .rg-x { opacity: 1; translate: 0 0;
+    transition: opacity 250ms ease-out calc(470ms + var(--m, 0) * 45ms), translate 360ms var(--ez) calc(470ms + var(--m, 0) * 45ms); }
+  .rg-x { --m: 2; }
+  /* closing, the exact reverse, a little faster */
+  .rg.closing .rg-more .rg-mi > *, .rg.closing .rg-more .rg-x { transition: opacity 140ms ease-in, translate 140ms ease-in; }
+  .rg.closing .rg-more { transition: visibility 0s linear 140ms; }
+  .rg.closing .rg-stage { transition: height 360ms var(--ez) 120ms; }
+  .rg.closing .rg-card { transition: width 360ms var(--ez) 120ms, margin-left 360ms var(--ez) 120ms, opacity 300ms ease 400ms, box-shadow 600ms ease; }
+  .rg.closing .rg-ctl { transition: height 360ms var(--ez) 120ms, margin-top 360ms var(--ez) 120ms, opacity 240ms ease 420ms; }
+  .rg.closing .rg-face { transition: opacity 220ms ease-out 420ms, visibility 0s; }
+
+  .rg-ctl { display: flex; align-items: center; justify-content: center; gap: 1.2rem; height: var(--ab); margin-top: 1.6rem; }
+  .arw { all: unset; box-sizing: border-box; cursor: pointer; display: grid; place-items: center; width: var(--ab); height: var(--ab); border-radius: 50%;
     background: var(--color-orange); color: var(--color-navy-900); box-shadow: 0 0.6rem 1.4rem -0.4rem rgb(253 158 1 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.5);
     transition: transform 250ms cubic-bezier(0.2, 0.8, 0.2, 1); -webkit-tap-highlight-color: transparent; }
   .arw.prev :global(svg) { rotate: 180deg; }
@@ -531,54 +662,7 @@ const STEP_C = ['#9CC8F0', '#5E93D6', '#FFB547', '#FD9E01', '#FF9C7E'];
     font-size: 1.02rem; font-weight: 500; color: var(--ctx-muted); text-align: center; }
   .sw-note :global(svg) { color: var(--color-orange-ink); }
 
-  /* ═══ 4 · the line graph: numbered circles left and right of a spine, joined by lines; drawn in on arrival ═══ */
-  .tl { --cs: 4.6rem; --row: 7.6rem; --pw: 18rem; position: relative; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: var(--row);
-    max-width: 60rem; margin: 1.6rem auto 0; padding: 0; list-style: none; counter-reset: none; }
-  .tl li { position: relative; grid-row: calc(var(--k) + 1) / span 2; display: flex; align-items: flex-start; }
-  .tl li.tl-l { grid-column: 1; justify-content: flex-start; padding-left: 8%; }
-  .tl li.tl-r { grid-column: 2; justify-content: flex-end; padding-right: 8%; }
-  /* the spine: a sky-to-orange gradient with a soft glow */
-  .tl-spine { position: absolute; left: 50%; top: calc(var(--cs) / 2); width: 3px; margin-left: -1.5px; height: calc((var(--n) - 1) * var(--row)); border-radius: 3px;
-    background: linear-gradient(to bottom, #9CC8F0, #5E93D6 40%, #FFB547 75%, #FD9E01);
-    box-shadow: 0 0 1.2rem rgb(156 200 240 / 0.45), 0 0 0.3rem rgb(255 255 255 / 0.3);
-    transform-origin: 50% 0; transition: transform 1000ms cubic-bezier(0.65, 0, 0.35, 1) 150ms; }
-  /* the line runs from the middle of the circle to the spine (the circle sits on top of it) */
-  .tl-ln { position: absolute; top: calc(var(--cs) / 2); height: 2px; margin-top: -1px; border-radius: 2px;
-    background: linear-gradient(to right, var(--sc), color-mix(in srgb, var(--sc) 35%, rgb(255 255 255 / 0.6)));
-    box-shadow: 0 0 0.9rem color-mix(in srgb, var(--sc) 55%, transparent);
-    transition: transform 650ms cubic-bezier(0.65, 0, 0.35, 1) calc(500ms + var(--k) * 260ms); }
-  .tl-l .tl-ln { left: calc(8% + var(--pw) / 2); right: 0; transform-origin: 100% 50%; }
-  .tl-r .tl-ln { right: calc(8% + var(--pw) / 2); left: 0; transform-origin: 0 50%; background: linear-gradient(to left, var(--sc), color-mix(in srgb, var(--sc) 35%, rgb(255 255 255 / 0.6))); }
-  /* where a line meets the spine: a small glowing dot */
-  .tl-dot { position: absolute; z-index: 1; top: calc(var(--cs) / 2); width: 0.85rem; height: 0.85rem; margin-top: -0.425rem; border-radius: 50%; background: var(--sc);
-    box-shadow: 0 0 0 0.28rem color-mix(in srgb, var(--sc) 28%, transparent), 0 0 1rem var(--sc);
-    transition: transform 500ms cubic-bezier(0.22, 1.5, 0.36, 1) calc(450ms + var(--k) * 260ms); }
-  .tl-l .tl-dot { right: -0.425rem; } .tl-r .tl-dot { left: -0.425rem; }
-  .tl-pt { position: relative; z-index: 1; width: var(--pw); display: flex; flex-direction: column; align-items: center; gap: 0.35rem; text-align: center; }
-  /* the number: a lit disc in the step's colour, inside two soft rings */
-  .tl-c { position: relative; display: grid; place-items: center; width: var(--cs); height: var(--cs); margin-bottom: 0.7rem; border-radius: 50%; box-sizing: border-box;
-    background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--sc) 45%, white), var(--sc) 55%, color-mix(in srgb, var(--sc) 70%, var(--color-navy-900)));
-    font-size: 1.35rem; font-weight: 800; color: var(--color-navy-900); font-variant-numeric: tabular-nums;
-    box-shadow: 0 0 0 0.45rem color-mix(in srgb, var(--sc) 24%, transparent), 0 0 0 0.95rem color-mix(in srgb, var(--sc) 9%, transparent),
-      0 1.2rem 2.4rem -0.6rem color-mix(in srgb, var(--sc) 85%, black), inset 0 1px 0 rgb(255 255 255 / 0.7);
-    transition: transform 600ms cubic-bezier(0.22, 1.4, 0.36, 1) calc(800ms + var(--k) * 260ms), border-color 400ms ease calc(800ms + var(--k) * 260ms), opacity 300ms ease calc(800ms + var(--k) * 260ms); }
-  /* once drawn, a ring breathes out of each disc, one after another */
-  .tl-c::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--sc); opacity: 0; }
-  .sp.stage-on > .scene.settled .tl-c::after { animation: tl-halo 3.2s ease-out calc(1.6s + var(--k) * 0.4s) infinite; }
-  @keyframes tl-halo { 0% { opacity: 0.8; scale: 1; } 70%, 100% { opacity: 0; scale: 1.7; } }
-  /* the words on a glass card tinted with the step's colour */
-  .tl-card { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; padding: 0.85rem 1.2rem 1rem; border-radius: 1.2rem;
-    background: linear-gradient(160deg, color-mix(in srgb, var(--sc) 22%, rgb(255 255 255 / 0.06)), rgb(255 255 255 / 0.04) 75%);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sc) 45%, transparent), 0 1.4rem 2.4rem -1.6rem rgb(0 0 0 / 0.65); backdrop-filter: blur(6px); }
-  .tl-pt strong { font-size: 1.35rem; line-height: 1.25; font-weight: 700; color: white; }
-  .tl-d { font-size: 1.04rem; line-height: 1.45; color: var(--ctx-muted); text-wrap: balance; }
-  .tl-card { transition: opacity 600ms ease calc(950ms + var(--k) * 260ms), translate 700ms cubic-bezier(0.22, 1, 0.36, 1) calc(950ms + var(--k) * 260ms); }
-  /* before the scene arrives (and as it leaves): spine and lines withdrawn, circles shrunk, words down */
-  .sp.stage-on > .scene:not(.settled) .tl-spine { transform: scaleY(0); transition-duration: 300ms; transition-delay: 0s; }
-  .sp.stage-on > .scene:not(.settled) .tl-ln { transform: scaleX(0); transition-duration: 250ms; transition-delay: 0s; }
-  .sp.stage-on > .scene:not(.settled) .tl-c { transform: scale(0.3); opacity: 0; transition-duration: 250ms; transition-delay: 0s; }
-  .sp.stage-on > .scene:not(.settled) .tl-dot { transform: scale(0); transition-duration: 200ms; transition-delay: 0s; }
-  .sp.stage-on > .scene:not(.settled) .tl-card { opacity: 0; translate: 0 0.8rem; transition-duration: 250ms; transition-delay: 0s; }
+  /* ═══ 4 · the line graph: StepGraph.astro ═══ */
 
   /* ═══ 5 · echipa ═══ */
   .tm { display: grid; gap: 1.4rem; max-width: 64rem; margin: 2.2rem auto 0; }
@@ -611,71 +695,17 @@ const STEP_C = ['#9CC8F0', '#5E93D6', '#FFB547', '#FD9E01', '#FF9C7E'];
   .tm-many .tp-m :global(svg) { display: none; }
   .tm-many .tp-m span + span::before { content: ' · '; }
 
-  /* ═══ 7 · întrebări ═══ */
-  .fq { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 3.5rem; align-items: center; max-width: var(--container-page); margin: 0 auto; }
-  .fq-side { display: flex; flex-direction: column; align-items: center; text-align: center; }
-  .sh-l { text-align: center; margin: 0; }
-  .fq-ask { margin-top: 1.6rem; display: flex; flex-direction: column; align-items: center; gap: 1rem; }
-  .fq-ask p { margin: 0; font-size: 1.15rem; line-height: 1.5; color: var(--ctx-muted); max-width: 26rem; }
-  .fq-list { display: grid; gap: 0.7rem; }
-  .fq-i { border-radius: 1.4rem; --lg-fill: rgb(255 255 255 / 0.5); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.75), 0 1rem 2rem -1.6rem rgb(22 36 61 / 0.45); transition-property: opacity, translate, filter, background-color; }
-  .fq-i h3 { margin: 0; }
-  .fq-i button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; padding: 1.15rem 1.3rem 1.15rem 1.5rem;
-    font-size: 1.2rem; font-weight: 600; line-height: 1.35; -webkit-tap-highlight-color: transparent; }
-  .fq-i button:focus-visible { outline: 2px solid var(--color-navy-900); outline-offset: -4px; border-radius: 1.4rem; }
-  /* plus that turns into a minus */
-  .pm { position: relative; flex: none; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--color-navy-900); transition: background-color 300ms ease, transform 500ms cubic-bezier(0.22, 1, 0.36, 1); }
-  .pm::before, .pm::after { content: ''; position: absolute; left: 50%; top: 50%; width: 0.85rem; height: 2px; margin: -1px 0 0 -0.425rem; border-radius: 2px; background: white; transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1); }
-  .pm::after { transform: rotate(90deg); }
-  .fq-i.on .pm { background: var(--color-orange); transform: rotate(180deg); }
-  .fq-i.on .pm::before, .fq-i.on .pm::after { background: var(--color-navy-900); }
-  .fq-i.on .pm::after { transform: rotate(0deg); }
-  .fq-a { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 550ms cubic-bezier(0.22, 1, 0.36, 1); }
-  .fq-a > div { overflow: hidden; }
-  .fq-i.on .fq-a { grid-template-rows: 1fr; }
-  .fq-a p { margin: 0; padding: 0 1.5rem 1.3rem; font-size: 1.08rem; line-height: 1.55; color: var(--ctx-muted); opacity: 0; transition: opacity 300ms ease; }
-  .fq-i.on .fq-a p { opacity: 1; transition: opacity 500ms ease 150ms; }
-
-  /* ═══ 8 · call ═══ */
-  :global(.sp-call.section) { min-height: 100vh; min-height: 100svh; display: grid; align-content: center; padding-top: 7rem; padding-bottom: 3.5rem; }
-  .cl { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: center; gap: 4rem; max-width: var(--container-page); margin: 0 auto; }
-  .cl-txt { display: flex; flex-direction: column; align-items: center; text-align: center; }
-  .cl-eb { color: var(--color-orange); }
-  .cl h2 { margin: 0.2rem 0 0; font-size: var(--text-h1); line-height: var(--text-h1--line-height); letter-spacing: var(--text-h1--letter-spacing); font-weight: 700; color: white; text-wrap: balance; }
-  .cl-lead { margin: 1rem 0 0; max-width: 34rem; font-size: var(--text-lead); line-height: var(--text-lead--line-height); color: var(--ctx-muted); }
-  .cl-box { margin: 1.8rem 0 0; padding: 0.6rem; border-radius: 1.8rem; display: grid; gap: 0.6rem; width: 100%; box-sizing: border-box;
-    --lg-fill: rgb(255 255 255 / 0.07); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16), 0 2rem 3rem -2rem rgb(0 0 0 / 0.5); }
-  /* the strip: orange, the number big, an arrow that moves on hover */
-  .cl-call { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem; padding: 1rem 1.2rem; border-radius: 1.3rem; text-decoration: none;
-    color: var(--color-navy-900); background: linear-gradient(120deg, #FFB547, var(--color-orange) 60%, #F28C00);
-    box-shadow: 0 1.2rem 2.2rem -1.2rem rgb(253 158 1 / 0.9), inset 0 1px 0 rgb(255 255 255 / 0.5); transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1); }
-  .cl-cl { display: flex; flex-direction: column; align-items: center; text-align: center; }
-  .cl-cl small { font-size: 0.82rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.8; }
-  .cl-cl b { font-size: 2rem; line-height: 1.15; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
-  .cl-go { display: grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 50%; background: var(--color-navy-900); color: var(--color-orange); transition: translate 300ms cubic-bezier(0.22, 1, 0.36, 1); }
-  @media (hover: hover) and (pointer: fine) { .cl-call:hover { transform: translateY(-2px); } .cl-call:hover .cl-go { translate: 0.25rem 0; } }
-  .cl-call:focus-visible { outline: 2px solid white; outline-offset: 3px; }
-  .cl-ic-lg { width: 3.2rem !important; height: 3.2rem !important; background: var(--color-navy-900) !important; color: var(--color-orange) !important; box-shadow: none !important; }
-  /* under it: two even halves, everything centred */
-  .cl-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
-  .cl-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.35rem; padding: 1.1rem 1rem 1.2rem; border-radius: 1.3rem; text-align: center;
-    background: rgb(255 255 255 / 0.06); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); font-size: 0.98rem; line-height: 1.5; color: var(--ctx-muted); }
-  .cl-cell strong { margin-top: 0.3rem; font-size: 1.05rem; color: white; }
-  .cl-cell a { color: inherit; text-decoration: none; }
-  @media (hover: hover) and (pointer: fine) { .cl-cell a:hover { color: white; text-decoration: underline; } }
-  .cl-hrs { display: flex; flex-direction: column; gap: 0.1rem; }
-  .cl-hrs b { font-weight: 700; color: var(--color-orange); font-variant-numeric: tabular-nums; }
-  .cl-ic { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--color-orange); color: var(--color-navy-900);
-    box-shadow: 0 0.6rem 1.4rem -0.6rem rgb(253 158 1 / 0.8), 0 0 0 0.35rem rgb(253 158 1 / 0.18); }
-  .nw { white-space: nowrap; }
-  .cl-btns { justify-content: center; margin-top: 1.8rem; }
+  /* ═══ 7 · call: CallScene.astro; the drawing beside it stays here ═══ */
   .cl-art { position: relative; display: grid; place-items: center; }
   .cl-art::before { content: ''; position: absolute; inset: 10%; border-radius: 50%; background: radial-gradient(closest-side, rgb(253 158 1 / 0.5), transparent); filter: blur(2.5rem); }
   .cl-art .plate { width: min(100%, 24rem, calc((100svh - 16rem) * 0.842)); transform: rotate(-4deg); box-shadow: 0 2.4rem 4rem -2rem rgb(0 0 0 / 0.7), 0 0 0 0.5rem rgb(253 158 1 / 0.28); }
 
   @media (prefers-reduced-motion: reduce) {
     .r2, .r3 { animation: none !important; }
-    .rg-ring, .sw-p, .sw-pill, .fq-a, .plate { transition: none !important; }
+    .rg-ring, .sw-p, .sw-pill, .plate { transition: none !important; }
+    /* the detail swaps in at once, no growth */
+    .rg-stage, .rg-card, .rg-face, .rg-more, .rg-mi > *, .rg-x, .rg-ctl, .rg-go { transition: none !important; }
+    .rg-mi > *, .rg-x { translate: none; }
   }
 
   /* ═══ phones: every scene one screen (375×667 up) ═══ */
@@ -695,7 +725,7 @@ const STEP_C = ['#9CC8F0', '#5E93D6', '#FFB547', '#FD9E01', '#FF9C7E'];
     .hx-copy { align-items: center; text-align: center; }
     .chip { display: none; }
     h1 { margin-top: 0; font-size: min(2.2rem, 9.2vw); line-height: 1.1; }
-    .lead { font-size: 1.04rem; line-height: 1.5; margin-top: 0.7rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .lead { font-size: 1.04rem; line-height: 1.5; margin-top: 0.7rem; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }   /* the SEO leads of 6 Dec run to 4 lines */
     .tags { align-self: stretch; justify-content: center; gap: 0.35rem; margin-top: 0.9rem; }
     .tags li { font-size: 0.84rem; padding: 0.35rem 0.7rem 0.35rem 0.4rem; }
     .hx-btns { align-self: stretch; flex-direction: column; gap: 0.5rem; margin-top: 1.1rem; }
@@ -703,17 +733,30 @@ const STEP_C = ['#9CC8F0', '#5E93D6', '#FFB547', '#FD9E01', '#FF9C7E'];
     .hx-btns :global(.btn-secondary) { display: none; }
 
     /* ring: smaller cards, the side ones peek in at the edges */
-    .rg { --w: min(17rem, 72vw); margin-top: 1.4rem; }
-    .rg-stage { height: 21rem; }
-    .rg-card { padding: 2.6rem 1.1rem 1.4rem; gap: 0.6rem; border-radius: 1.5rem; }
+    .rg { --w: min(17rem, 72vw); --sh: 24.5rem; --ow: 92vw; --ab: 2.75rem; margin-top: 1.4rem; }
+    .rg-card { border-radius: 1.5rem; }
+    .rg-face { padding: 2.6rem 1.1rem 1.3rem; gap: 0.55rem; }
     .rg-ic { width: 4.2rem; height: 4.2rem; }
     .rg-ic :global(svg) { width: 1.9rem; height: 1.9rem; }
-    .rg-card h3 { font-size: 1.4rem; margin-top: 0.3rem; }
-    .rg-card p { font-size: 1.02rem; line-height: 1.45; }
+    .rg-face h3 { font-size: 1.4rem; margin-top: 0.3rem; }
+    .rg-face p { font-size: 1.02rem; line-height: 1.45; }
     .rg-tag { top: 0.8rem; left: 0.8rem; font-size: 0.72rem; }
     .rg-n { top: 0.85rem; right: 0.95rem; font-size: 0.8rem; }
+    .rg-go { margin-top: 0.3rem; font-size: 1rem; padding-left: 1.1rem; }
+    .rg-go i { width: 2.05rem; height: 2.05rem; }
     .rg-ctl { margin-top: 1.1rem; gap: 0.9rem; }
-    .arw { width: 2.6rem; height: 2.6rem; }
+    /* the open card: almost the full width, as tall as the screen allows under the title */
+    .rg-mi { padding: 1.7rem 1.15rem 1.3rem; }
+    .rg-me { font-size: 0.72rem; letter-spacing: 0.1em; padding-right: 0.8rem; }
+    .rg-mic { width: 1.7rem; height: 1.7rem; }
+    .rg-more h3 { margin-top: 0.75rem; font-size: 1.5rem; line-height: 1.2; }
+    .rg-intro { margin-top: 0.6rem; font-size: 1.02rem; line-height: 1.5; }
+    .rg-chips { gap: 0.4rem; margin-top: 1rem; }
+    .rg-chips li { font-size: 0.92rem; padding: 0.38rem 0.8rem 0.38rem 0.4rem; }
+    .rg-links { gap: 0.4rem; margin-top: 1rem; }
+    .rg-link { min-height: 2.75rem; font-size: 0.95rem; }
+    .rg-back { align-self: stretch; margin-top: 1.1rem; }
+    .rg-x { top: 0.7rem; right: 0.7rem; }
 
     /* switch: the tabs full width, the panel stacked (small rings beside the title) */
     .sw { margin-top: 1.2rem; }
@@ -739,23 +782,6 @@ const STEP_C = ['#9CC8F0', '#5E93D6', '#FFB547', '#FD9E01', '#FF9C7E'];
     .sw-note { display: block; font-size: 0.85rem; padding-top: 0.7rem; text-align: center; text-wrap: balance; }
     .sw-note :global(svg) { display: inline-block; vertical-align: -0.2rem; margin-right: 0.35rem; }
 
-    /* the line graph, tighter: the same left / right rhythm */
-    /* Cata 30 Nov: the graph fills the screen down to the bottom: the row height follows the screen height */
-    .tl { --cs: 3.8rem; --row: clamp(6.4rem, calc((100svh - 17.5rem) / (var(--n) + 1)), 10.5rem); --pw: min(11.6rem, 41vw); margin-top: 1.6rem; }
-    /* Cata 30 Nov: a gap between the cards and the spine (no line seems to leave a card); the spine runs the whole height, fading at both ends */
-    .tl-spine { top: 0; height: calc(100% + 1.5rem); -webkit-mask: linear-gradient(to bottom, transparent, #000 1.6rem, #000 calc(100% - 2rem), transparent); mask: linear-gradient(to bottom, transparent, #000 1.6rem, #000 calc(100% - 2rem), transparent); }   /* a little past the last card, fading at both ends */
-    .tl li.tl-l { padding-left: 0; } .tl li.tl-r { padding-right: 0; }
-    .tl-l .tl-ln { left: calc(var(--pw) / 2); } .tl-r .tl-ln { right: calc(var(--pw) / 2); }
-    .tl-c { font-size: 1.02rem; margin-bottom: 0.45rem; box-shadow: 0 0 0 0.3rem color-mix(in srgb, var(--sc) 24%, transparent), 0 0.8rem 1.6rem -0.5rem color-mix(in srgb, var(--sc) 85%, black), inset 0 1px 0 rgb(255 255 255 / 0.7); }
-    .tl-card { padding: 0.5rem 0.55rem 0.6rem; border-radius: 0.9rem; gap: 0.15rem; }
-    .tl-dot { width: 0.65rem; height: 0.65rem; margin-top: -0.325rem; }
-    .tl-l .tl-dot { right: -0.325rem; } .tl-r .tl-dot { left: -0.325rem; }
-    .tl-pt { gap: 0.2rem; }
-    .tl-pt strong { font-size: 1.22rem; }
-    .tl-d { font-size: 0.98rem; line-height: 1.42; }
-    .tl-card { padding: 0.8rem 0.7rem 0.9rem; }
-    .tl-c { font-size: 1.12rem; margin-bottom: 0.85rem; }   /* Cata 30 Nov: a little air between the number and its card */
-
     /* team: one person as a tall card; several as rows (photo beside the name) */
     .tm { margin-top: 1.2rem; gap: 0.6rem; }
     .tm-many { grid-template-columns: 1fr; }
@@ -774,52 +800,18 @@ const STEP_C = ['#9CC8F0', '#5E93D6', '#FFB547', '#FD9E01', '#FF9C7E'];
     .tm-one .tp-m { font-size: 0.92rem; }
     .center { margin-top: 1.1rem; }
 
-    /* întrebări: the title on top, the answers under it, the call last */
-    .fq { grid-template-columns: 1fr; gap: 1.1rem; }
-    .fq-side { display: contents; }
-    .sh-l { text-align: center; order: 0; }
-    .fq-list { order: 1; gap: 0.45rem; }
-    .fq-ask { order: 2; margin-top: 0; align-items: stretch; gap: 0.5rem; }
-    .fq-ask p { display: none; }
-    .fq-ask :global(.btn) { width: 100%; justify-content: center; }
-    .fq-i { border-radius: 1.1rem; }
-    .fq-i button { font-size: 0.98rem; padding: 0.8rem 0.8rem 0.8rem 1rem; gap: 0.7rem; }
-    .pm { width: 1.8rem; height: 1.8rem; }
-    .pm::before, .pm::after { width: 0.7rem; margin-left: -0.35rem; }
-    .fq-a p { padding: 0 1rem 0.95rem; font-size: 0.92rem; line-height: 1.45; }
-
-    /* call: no drawing; the facts as rows */
-    :global(.sp-call.section) { padding-top: calc(5.4rem + env(safe-area-inset-top, 0px)); padding-bottom: 1.4rem; }
-    .cl { grid-template-columns: 1fr; }
+    /* call (CallScene.astro): no drawing on phones */
     .cl-art { display: none; }
-    .cl h2 { font-size: min(2rem, 8.4vw); line-height: 1.15; }
-    .cl-lead { font-size: 1rem; line-height: 1.45; margin-top: 0.6rem; }
-    .cl-box { margin-top: 1.2rem; padding: 0.45rem; gap: 0.45rem; border-radius: 1.4rem; }
-    .cl-call { gap: 0.7rem; padding: 0.75rem 0.8rem; border-radius: 1.05rem; }
-    .cl-ic-lg { width: 2.6rem !important; height: 2.6rem !important; }
-    .cl-cl small { font-size: 0.66rem; }
-    .cl-cl b { font-size: 1.4rem; }
-    .cl-go { width: 2.2rem; height: 2.2rem; }
-    .cl-row { gap: 0.45rem; }
-    .cl-cell { padding: 0.75rem 0.5rem 0.85rem; font-size: 0.8rem; line-height: 1.4; border-radius: 1.05rem; }
-    .cl-cell .cl-ic { width: 2rem; height: 2rem; }
-    .cl-cell strong { font-size: 0.92rem; margin-top: 0.1rem; }
-    .cl-hrs { gap: 0.3rem; } .cl-hrs > span { display: flex; flex-direction: column; }
-    .cl-btns { flex-direction: column; align-self: stretch; gap: 0.5rem; margin-top: 1.2rem; }
-    .cl-btns :global(.btn) { width: 100%; justify-content: center; }
   }
   /* short phones (667–740 tall) */
   @media (max-width: 820px) and (max-height: 740px) {
     .scene > :global(.section) { padding-top: calc(4.9rem + env(safe-area-inset-top, 0px)); padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
     .plate { width: min(100%, calc(24svh * 4 / 3)); }
     .tags { display: none; }
-    .rg-stage { height: 17rem; }
-    .rg-card p { font-size: 0.9rem; }
-    .tl { --row: clamp(5.6rem, calc((100svh - 21rem) / (var(--n) + 1)), 6.4rem); --cs: 2.8rem; }
-    .tl-d { font-size: 0.8rem; }
+    .rg { --sh: 23rem; }
+    .rg-face p { font-size: 0.95rem; }
     .sw-head p { display: none; }
     .tm-one .tp-ph { height: min(60vw, 28svh); }
     .tm-many .tp-m { display: none; }
-    .cl-lead { display: none; }
   }
 </style>

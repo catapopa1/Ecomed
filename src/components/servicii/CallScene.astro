@@ -1,0 +1,132 @@
+---
+/**
+ * The call section: eyebrow „Programări”, a title and lead, the call box (Cata: "remake": the number as a big
+ * orange-lit strip on top, address and hours as two even halves under it) and the buttons under it.
+ * Moved out of ServicePage.astro on 6 Dec 2026 (pure move) so the FAQ page and the extra-service pages use it too.
+ * - `faqHref`: adds a secondary „Întrebări frecvente” button (e.g. `/intrebari-frecvente/#kinetoterapie`).
+ * - slot `art`: the right column (ServicePage puts its drawing there). Without it the text sits centred, alone.
+ * The page wraps it in its stage `.scene`; the footer rises over it when it is the last one.
+ * Entrances: `[data-in]` content comes in once the scene is `settled` (stage.ts) and leaves as the next entrance starts.
+ */
+import Section from '../Section.astro';
+import Button from '../ui/Button.astro';
+import Icon from '../ui/Icon.astro';
+import { site } from '../../data/site';
+
+interface Props {
+  seed?: number;
+  title: string;
+  lead: string;
+  eyebrow?: string;
+  faqHref?: string;
+  faqLabel?: string;
+  /** id of the h2 (unique on the page) */
+  hid?: string;
+  class?: string;
+}
+const { seed, title, lead, eyebrow = 'Programări', faqHref, faqLabel = 'Întrebări frecvente', hid = 'h-call', class: cls } = Astro.props;
+const art = Astro.slots.has('art');
+/* „nr. 9” and „ap. 3” never split across lines (on a 390px phone „3” fell alone on the next line) */
+const street = site.street.replace(/\b(nr|ap)\. /g, '$1. ');
+---
+<Section ground="navy" seed={seed} class:list={['cs-sec', cls]} aria-labelledby={hid}>
+  <div class:list={['cl', { solo: !art }]}>
+    <div class="cl-txt">
+      <p class="eb cl-eb">{eyebrow}</p>
+      <h2 id={hid}>{title}</h2>
+      <p class="cl-lead">{lead}</p>
+      <div class="cl-box liquid" data-in>
+        <a class="cl-call" href={site.phoneHref}>
+          <span class="cl-ic cl-ic-lg"><Icon name="phone" size="1.5rem" stroke={1.9} /></span>
+          <span class="cl-cl"><small>Sunați-ne pentru programare</small><b>{site.phone}</b></span>
+          <span class="cl-go" aria-hidden="true"><Icon name="arrow" size="1.2rem" stroke={2.2} /></span>
+        </a>
+        <div class="cl-row">
+          <div class="cl-cell">
+            <span class="cl-ic"><Icon name="map-pin" size="1.15rem" stroke={1.9} /></span>
+            <strong>Adresa</strong>
+            <a href={site.mapsHref} target="_blank" rel="noopener">{street}<br />{site.city}</a>
+          </div>
+          <div class="cl-cell">
+            <span class="cl-ic"><Icon name="clock" size="1.15rem" stroke={1.9} /></span>
+            <strong>Program</strong>
+            <span class="cl-hrs">{site.hours.map((h) => <span><span>{h.days}</span> <b class="nw">{h.time}</b></span>)}</span>
+          </div>
+        </div>
+      </div>
+      <div class="btns cl-btns" data-in style="--i:1">
+        <Button variant="secondary" size="lg" href="/contact/" iconEnd="arrow">Scrieți-ne pe pagina de contact</Button>
+        {faqHref && <Button variant="secondary" size="lg" href={faqHref} icon="help">{faqLabel}</Button>}
+      </div>
+    </div>
+    <slot name="art" />
+  </div>
+</Section>
+
+<style>
+  [data-in] { transition: opacity 700ms ease var(--dl), translate 900ms cubic-bezier(0.22, 1, 0.36, 1) var(--dl), filter 700ms ease var(--dl);
+    --dl: calc(120ms + var(--i, 0) * 110ms); }
+  :global(.stage-on > .scene:not(.settled)) [data-in] { opacity: 0; translate: 0 2.2rem; filter: blur(8px); --dl: 0ms; transition-duration: 320ms; }
+  .btns { display: flex; gap: 0.8rem; flex-wrap: wrap; }
+  .eb { margin: 0 0 0.55rem; font-size: var(--text-eyebrow); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ctx-eyebrow); }
+
+  :global(.cs-sec.section) { min-height: 100vh; min-height: 100svh; display: grid; align-content: center; padding-top: 7rem; padding-bottom: 3.5rem; }
+  .cl { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: center; gap: 4rem; max-width: var(--container-page); margin: 0 auto; }
+  .cl.solo { grid-template-columns: minmax(0, 46rem); justify-content: center; }
+  .cl-txt { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .cl-eb { color: var(--color-orange); }
+  .cl h2 { margin: 0.2rem 0 0; font-size: var(--text-h1); line-height: var(--text-h1--line-height); letter-spacing: var(--text-h1--letter-spacing); font-weight: 700; color: white; text-wrap: balance; }
+  .cl-lead { margin: 1rem 0 0; max-width: 34rem; font-size: var(--text-lead); line-height: var(--text-lead--line-height); color: var(--ctx-muted); }
+  .cl-box { margin: 1.8rem 0 0; padding: 0.6rem; border-radius: 1.8rem; display: grid; gap: 0.6rem; width: 100%; box-sizing: border-box;
+    --lg-fill: rgb(255 255 255 / 0.07); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16), 0 2rem 3rem -2rem rgb(0 0 0 / 0.5); }
+  /* the strip: orange, the number big, an arrow that moves on hover */
+  .cl-call { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem; padding: 1rem 1.2rem; border-radius: 1.3rem; text-decoration: none;
+    color: var(--color-navy-900); background: linear-gradient(120deg, #FFB547, var(--color-orange) 60%, #F28C00);
+    box-shadow: 0 1.2rem 2.2rem -1.2rem rgb(253 158 1 / 0.9), inset 0 1px 0 rgb(255 255 255 / 0.5); transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .cl-cl { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .cl-cl small { font-size: 0.82rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.8; }
+  .cl-cl b { font-size: 2rem; line-height: 1.15; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+  .cl-go { display: grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 50%; background: var(--color-navy-900); color: var(--color-orange); transition: translate 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+  @media (hover: hover) and (pointer: fine) { .cl-call:hover { transform: translateY(-2px); } .cl-call:hover .cl-go { translate: 0.25rem 0; } }
+  .cl-call:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+  .cl-ic-lg { width: 3.2rem !important; height: 3.2rem !important; background: var(--color-navy-900) !important; color: var(--color-orange) !important; box-shadow: none !important; }
+  /* under it: two even halves, everything centred */
+  .cl-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+  .cl-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.35rem; padding: 1.1rem 1rem 1.2rem; border-radius: 1.3rem; text-align: center;
+    background: rgb(255 255 255 / 0.06); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); font-size: 0.98rem; line-height: 1.5; color: var(--ctx-muted); }
+  .cl-cell strong { margin-top: 0.3rem; font-size: 1.05rem; color: white; }
+  .cl-cell a { color: inherit; text-decoration: none; }
+  @media (hover: hover) and (pointer: fine) { .cl-cell a:hover { color: white; text-decoration: underline; } }
+  .cl-hrs { display: flex; flex-direction: column; gap: 0.1rem; }
+  .cl-hrs b { font-weight: 700; color: var(--color-orange); font-variant-numeric: tabular-nums; }
+  .cl-ic { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--color-orange); color: var(--color-navy-900);
+    box-shadow: 0 0.6rem 1.4rem -0.6rem rgb(253 158 1 / 0.8), 0 0 0 0.35rem rgb(253 158 1 / 0.18); }
+  .nw { white-space: nowrap; }
+  .cl-btns { justify-content: center; margin-top: 1.8rem; }
+
+  /* ═══ phones: the facts as rows, the buttons full width ═══ */
+  @media (max-width: 820px) {
+    .eb { font-size: 0.76rem; margin-bottom: 0.4rem; }
+    :global(.scene > .cs-sec.section), :global(.cs-sec.section) { padding-top: calc(5.4rem + env(safe-area-inset-top, 0px)); padding-bottom: 1.4rem; }
+    .cl { grid-template-columns: 1fr; gap: 1.1rem; }
+    .cl h2 { font-size: min(2rem, 8.4vw); line-height: 1.15; }
+    .cl-lead { font-size: 1rem; line-height: 1.45; margin-top: 0.6rem; }
+    .cl-box { margin-top: 1.2rem; padding: 0.45rem; gap: 0.45rem; border-radius: 1.4rem; }
+    .cl-call { gap: 0.7rem; padding: 0.75rem 0.8rem; border-radius: 1.05rem; }
+    .cl-ic-lg { width: 2.6rem !important; height: 2.6rem !important; }
+    .cl-cl small { font-size: 0.66rem; }
+    .cl-cl b { font-size: 1.4rem; }
+    .cl-go { width: 2.2rem; height: 2.2rem; }
+    .cl-row { gap: 0.45rem; }
+    .cl-cell { padding: 0.75rem 0.5rem 0.85rem; font-size: 0.8rem; line-height: 1.4; border-radius: 1.05rem; }
+    .cl-cell .cl-ic { width: 2rem; height: 2rem; }
+    .cl-cell strong { font-size: 0.92rem; margin-top: 0.1rem; }
+    .cl-hrs { gap: 0.3rem; } .cl-hrs > span { display: flex; flex-direction: column; }
+    .cl-btns { flex-direction: column; align-self: stretch; gap: 0.5rem; margin-top: 1.2rem; }
+    .cl-btns :global(.btn) { width: 100%; justify-content: center; white-space: normal; text-align: center; }   /* a long label wraps instead of running off the screen */
+  }
+  /* short phones (667–740 tall) */
+  @media (max-width: 820px) and (max-height: 740px) {
+    .cl-lead { display: none; }
+  }
+</style>

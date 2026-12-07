@@ -95,10 +95,10 @@ const sessions = (s: { sessions?: number; days?: number }) => (s.sessions ? plur
                 )}
                 {v.conditions && <ul class="wi-cd" role="list">{v.conditions.map((c) => <li>{c}</li>)}{v.conditions.length > 10 && <li class="wi-more" aria-hidden="true">+{v.conditions.length - 8} afecțiuni</li>}</ul>}
               </div>
-              <div class="wi wi-r">
+              <div class:list={['wi', 'wi-r', { solo: !v.durationMin && !v.options?.length && !v.note }]}>
                 <p class="wi-t">{v.title}<span>{v.subtitle}</span></p>
                 <p class="wi-price">
-                  {v.price === null ? <b>Preț după consult</b>
+                  {v.price === null ? <b class="pdc"><span>Preț</span> <span>după consult</span></b>
                     : v.promo?.type === 'discount' ? <><s>{lei(v.price)}</s> <b>{lei(v.promo.price)}</b> <small>{unit(v)}</small></>
                     : <><b>{lei(v.price)}</b> <small>{unit(v)}</small></>}
                 </p>
@@ -583,6 +583,17 @@ const sessions = (s: { sessions?: number; days?: number }) => (s.sessions ? plur
     .wh-skip { margin: 0; padding: 0.55rem 1rem 0.55rem 1.2rem; font-size: 0.9rem; box-shadow: 0 0.8rem 1.6rem -0.8rem rgb(253 158 1 / 0.8); }
     .wh-hint { display: none; }
     .wi-r { text-align: left; }
+    /* Cata 6 Dec: the name and subtitle centred in the left part; „Preț după consult” on two lines; with nothing but
+       „Valabil 12 luni” under it (`solo`), the name takes the card's full height on the left and the validity sits under
+       the price on the right. Cards with more facts (duration, options, note) keep their row of tiles across the bottom */
+    .wi-t { align-self: center; text-align: center; }
+    .wi-price { align-items: center; text-align: center; }
+    .wi-price .pdc { display: flex; flex-direction: column; align-items: center; font-size: 1.32rem; line-height: 1.08; }
+    .wi-r.solo .wi-t { grid-column: 1; grid-row: 1 / span 2; }
+    .wi-r.solo .wi-price { grid-column: 2; grid-row: 1; align-self: end; }
+    .wi-r.solo .wi-meta { grid-column: 2; grid-row: 2; align-self: start; margin-top: 0.4rem; }
+    .wi-r.solo .wi-meta li { flex-direction: row; gap: 0.35rem; padding: 0.32rem 0.6rem; white-space: nowrap; }
+    .wi-r.solo .wi-promo, .wi-r.solo .wi-b { grid-column: 1 / -1; grid-row: 3; }
 
     /* call: the steps as rows, the box under them */
     .cl { grid-template-columns: 1fr; gap: 1rem; }

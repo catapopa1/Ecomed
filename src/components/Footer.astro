@@ -8,6 +8,8 @@
  *    edge to edge at the bottom, sunk into the edge with a slow light crossing it (the Chromify
  *    footer). Desktop only.
  * Lists from src/data/nav.ts; NAP strings exactly as SEO.md §8.
+ * 6 Dec 2026: no Blog link (no blog this deploy); the bottom line names the operator once, from site.company
+ * („GENERAL MEDICINE PRACTICE SRL · CUI … · J05/…”), beside the legal links.
  */
 import Section from './Section.astro';
 import Button from './ui/Button.astro';
@@ -16,7 +18,9 @@ import { site } from '../data/site';
 import { TOP, LEGAL } from '../data/nav';
 
 const year = new Date().getFullYear();
-const links = [...TOP, { href: '/blog/', label: 'Blog' }];
+const links = TOP;
+const c = site.company;
+const operator = [c.name, c.cui && `CUI ${c.cui}`, c.regCom].filter(Boolean) as string[];   // each part kept whole on phones
 ---
 <footer class="site-footer">
   <Section ground="navy" seed={9001} class="foot" aria-label="Subsol">
@@ -45,7 +49,7 @@ const links = [...TOP, { href: '/blog/', label: 'Blog' }];
         </div>
         <p class="fp-note"><Icon name="calendar" size="1.1rem" stroke={2} />{site.hoursNote}</p>
         <nav class="fp-links" aria-label="Pagini">
-          {links.map((l) => <a href={l.href}>{l.label}</a>)}
+          {links.map((l) => <a href={l.href} aria-label={l.short ? l.label : undefined}><span class:list={{ 'fp-full': l.short }}>{l.label}</span>{l.short && <span class="fp-short" aria-hidden="true">{l.short}</span>}</a>)}
         </nav>
         <ul class="fp-soc" aria-label="Rețele sociale">
           {site.socials.map((x) => <li><a href={x.href} target="_blank" rel="noopener"><span class="fp-si"><Icon name={x.icon} size="1.7rem" stroke={1.9} /></span><span class="fp-sn">{x.name}</span></a></li>)}
@@ -53,7 +57,7 @@ const links = [...TOP, { href: '/blog/', label: 'Blog' }];
       </div>
       <div class="fp-bot">
         <div class="fp-bot-t">
-          <p>© {year} {site.legal}</p>
+          <p class="fp-op">© {year} {operator.map((o, i) => <>{i > 0 && ' · '}<span>{o}</span></>)}</p>
           <p>{LEGAL.map((l) => <a href={l.href}>{l.label}</a>)}<button type="button" class="fp-ck" data-consent-open>Setări cookie-uri</button></p>
         </div>
         <a class="fp-top" href="#main" aria-label="Înapoi sus" data-to-top><Icon name="arrow" size="1.2rem" stroke={2.2} /></a>
@@ -105,6 +109,8 @@ const links = [...TOP, { href: '/blog/', label: 'Blog' }];
 
     .fp-links { display: grid; grid-template-columns: repeat(3, 1fr); justify-items: center; width: 100%; }
     .fp-links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; font-size: 1.02rem; color: var(--color-white); text-decoration: none; }
+    .fp-links .fp-full { display: none; }   /* the three-column grid takes the short label („Întrebări”), like the header */
+    .fp-op span { white-space: nowrap; }
 
     .fp-note { display: inline-flex; align-items: center; gap: 0.5rem; margin: -0.4rem 0 0; padding: 0.55rem 1.1rem; border-radius: var(--radius-pill);
       font-size: 0.95rem; font-weight: 500; color: var(--color-white); background: rgb(253 158 1 / 0.14); box-shadow: inset 0 0 0 1px rgb(253 158 1 / 0.4); }
@@ -124,8 +130,8 @@ const links = [...TOP, { href: '/blog/', label: 'Blog' }];
     .fp-bot { display: flex; align-items: center; gap: 1rem; padding: 0.9rem 0 calc(1rem + env(safe-area-inset-bottom, 0px)); border-top: 1px solid rgb(255 255 255 / 0.12);
       font-size: 0.8rem; color: var(--ink-on-dark-soft); text-align: left; }
     .fp-bot-t { flex: 1; display: grid; gap: 0.1rem; }
-    .fp-bot p { margin: 0; }
-    .fp-bot p:last-child { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; }
+    .fp-bot p { margin: 0; text-align: center; text-wrap: balance; }   /* the legal line centred too (Cata 6 Dec) */
+    .fp-bot p:last-child { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 1rem; }   /* centred in the space left of the arrow (Cata) */
     .fp-bot-t a { display: inline-flex; align-items: center; min-height: 36px; color: inherit; text-decoration: none; }
     .fp-top { display: grid; place-items: center; flex: none; width: 3rem; height: 3rem; min-width: 44px; min-height: 44px; border-radius: 50%;
       background: rgb(255 255 255 / 0.1); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2); color: var(--color-white); }
@@ -176,6 +182,7 @@ const links = [...TOP, { href: '/blog/', label: 'Blog' }];
     .fp-note :global(.icon) { color: var(--color-orange); }
 
     .fp-links { grid-area: links; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.2rem 2.4rem; }
+    .fp-links .fp-short { display: none; }
     .fp-links a { display: inline-flex; align-items: center; min-height: 2.6rem; font-weight: 500; font-size: 1.08rem; color: var(--color-white); text-decoration: none; transition: color 200ms var(--ease-out); }
 
     .fp-bot { display: flex; align-items: center; gap: 1.5rem; padding: 1rem 0; border-top: 1px solid rgb(255 255 255 / 0.12); font-size: var(--text-small); color: var(--ink-on-dark-soft); }

@@ -75,36 +75,34 @@ export interface AuxService {
   mock: boolean;
 }
 
-/** ecografie, EKG, Holter TA, osteodensitometrie, domiciliu and laser are confirmed (FACTS); every desc/fact is MOCK */
+/** The 8 extra services the owner confirmed (answers of 5 Dec 2026), each with its own page (Cata, 6 Dec 2026; the pages:
+ * src/data/auxPages.ts + AuxPage.astro). Laser HPL and Neurofeedback are dropped: the owner didn't list them.
+ * Sources: the owner's answers (ecografie 40–42, EKG 47–50, Holter TA 52–55, laser 233–239, domiciliu 257–264), FACTS §3/§6.
+ * `mock: true` = at least one line is invented (marked `// MOCK` below), to be confirmed by the owner. No prices here:
+ * the hub shows these facts in navy, and prices are always orange (they are on the pages, from vouchers.ts). */
 export const AUX: AuxService[] = [
-  { group: 'Investigații', name: 'Ecografie generală', line: 'Abdominală, tiroidiană, de părți moi', icon: 'monitor', href: '/medicina-de-familie/', mock: false,
-    desc: 'Investigație rapidă și nedureroasă, făcută de Dr. Teușdea în cabinet. Rezultatul îl discutați pe loc cu medicul.',
-    facts: [['Durată', '20–30 min'], ['Rezultat', 'pe loc'], ['Pregătire', 'à jeun, pentru abdomen']] },
-  { group: 'Investigații', name: 'EKG', line: 'Electrocardiogramă, rezultat pe loc', icon: 'activity', href: '/medicina-de-familie/', mock: false,
-    desc: 'Înregistrarea activității inimii, utilă la controlul periodic sau când apar palpitații, amețeli ori dureri în piept.',
-    facts: [['Durată', '10 min'], ['Rezultat', 'pe loc'], ['Pregătire', 'nu este nevoie']] },
-  { group: 'Investigații', name: 'Holter TA', line: 'Tensiunea monitorizată 24 de ore', icon: 'gauge', href: '/medicina-de-familie/', mock: false,
-    desc: 'Un aparat mic vă măsoară tensiunea pe parcursul unei zile obișnuite, ca medicul să vadă cum variază de fapt.',
-    facts: [['Durată', '24 de ore'], ['Rezultat', 'a doua zi'], ['Pregătire', 'program obișnuit']] },
-  { group: 'Investigații', name: 'Osteodensitometrie', line: 'Densitatea osoasă, rapid și nedureros', icon: 'bone', href: '/medicina-de-familie/', mock: false,
-    desc: 'Arată cât de rezistente sunt oasele, pentru depistarea din timp a osteoporozei, mai ales după 50 de ani.',
-    facts: [['Durată', '10 min'], ['Rezultat', 'pe loc'], ['Pregătire', 'nu este nevoie']] },
-  { group: 'Terapii', name: 'Kinetoterapie la domiciliu', line: 'Terapeutul vine la dumneavoastră', icon: 'home', href: '/kinetoterapie/', mock: false,
-    desc: 'Pentru pacienții care nu se pot deplasa: evaluare și ședințe de recuperare acasă, cu programul stabilit împreună.',
-    facts: [['Ședință', '50 min'], ['Zonă', 'Oradea'], ['Programare', 'telefonic']] },
-  { group: 'Terapii', name: 'Terapie cu laser', line: 'Pentru durere și inflamație', icon: 'zap', href: '/kinetoterapie/', mock: false,
-    desc: 'Laserul terapeutic reduce durerea și inflamația și grăbește vindecarea, ca parte din programul de recuperare.',
-    facts: [['Ședință', '10–15 min'], ['Serie', '8–10 ședințe'], ['Senzație', 'nedureros']] },
-  { group: 'Terapii', name: 'Laser HPL', line: 'Laser de mare putere', icon: 'zap', href: '/kinetoterapie/', mock: true,
-    desc: 'Laser de mare putere, care ajunge mai în profunzime: pentru dureri articulare, tendinite și contracturi.',
-    facts: [['Ședință', '10 min'], ['Serie', '6–8 ședințe'], ['Senzație', 'căldură ușoară']] },
-  { group: 'Terapii', name: 'Neurofeedback', line: 'Antrenament pentru atenție și somn', icon: 'brain', href: '/contact/', mock: true,
-    desc: 'Antrenament fără medicamente, în care creierul învață să-și regleze singur activitatea, urmărind un ecran.',
-    facts: [['Ședință', '40 min'], ['Serie', '20 de ședințe'], ['Vârstă', 'copii și adulți']] },
-  { group: 'Terapii', name: 'Soundsory', line: 'Program audio-motor', icon: 'headphones', href: '/contact/', mock: true,
-    desc: 'Program acasă, cu căști și exerciții de mișcare, pentru echilibru, coordonare și procesare senzorială.',
-    facts: [['Zilnic', '30 min'], ['Durată', '40 de zile'], ['Unde', 'acasă']] },
-  { group: 'Terapii', name: 'Forbrain', line: 'Vorbire, atenție și memorie', icon: 'headphones', href: '/contact/', mock: true,
-    desc: 'Căști cu conducere osoasă care vă redau propria voce, pentru exersarea vorbirii, atenției și memoriei.',
-    facts: [['Zilnic', '20 min'], ['Durată', '8–12 săptămâni'], ['Unde', 'acasă']] },
+  { group: 'Investigații', name: 'Ecografie generală', line: 'Cu ultrasunete, făcută în clinică', icon: 'monitor', href: '/ecografie/', mock: true,
+    desc: 'Investigație nedureroasă și fără radiații, făcută de Dr. Teușdea, medic cu competență în ecografie generală. Rezultatul îl discutați cu medicul.',
+    facts: [['Făcută de', 'Dr. Teușdea'], ['Radiații', 'fără'], ['Durată', '20–30 min']] },   // MOCK: Durată
+  { group: 'Investigații', name: 'EKG', line: 'Activitatea electrică a inimii', icon: 'activity', href: '/ekg/', mock: true,
+    desc: 'Investigație rapidă și nedureroasă care înregistrează activitatea electrică a inimii și ajută la depistarea tulburărilor de ritm.',
+    facts: [['Durată', 'câteva minute'], ['Rezultat', 'pe loc'], ['Pregătire', 'nu este nevoie']] },   // MOCK: the 3 facts
+  { group: 'Investigații', name: 'Holter TA', line: 'Tensiunea monitorizată 24 de ore', icon: 'gauge', href: '/holter-ta/', mock: true,
+    desc: 'Un aparat mic vă măsoară automat tensiunea timp de 24 de ore, în timpul activităților obișnuite, ca medicul să vadă cum variază de fapt.',
+    facts: [['Durată', '24 de ore'], ['Rezultat', 'după returnare'], ['Program', 'cel obișnuit']] },   // MOCK: Rezultat, Program
+  { group: 'Investigații', name: 'Osteodensitometrie', line: 'Densitatea osoasă, rapid și nedureros', icon: 'bone', href: '/osteodensitometrie/', mock: true,
+    desc: 'Arată cât de rezistente sunt oasele, pentru depistarea din timp a osteoporozei. Rezultatul îl discutați cu medicul.',
+    facts: [['Durată', 'câteva minute'], ['Senzație', 'nedureroasă'], ['Pregătire', 'nu este nevoie']] },   // MOCK: Durată, Pregătire
+  { group: 'Terapii', name: 'Kinetoterapie la domiciliu', line: 'Terapeutul vine la dumneavoastră', icon: 'home', href: '/kinetoterapie-la-domiciliu/', mock: false,
+    desc: 'Pentru pacienții care nu se pot deplasa: consult la domiciliu cu medicul de recuperare și pachete de 10 sau 15 zile, cu un program personalizat.',
+    facts: [['Pachete', '10 sau 15 zile'], ['Consult', 'la domiciliu'], ['Plan', 'personalizat']] },
+  { group: 'Terapii', name: 'Terapie cu laser', line: 'Pentru durere, inflamație și piele', icon: 'zap', href: '/terapie-laser/', mock: false,
+    desc: 'Laserul terapeutic ajută la reducerea inflamației și a durerii și stimulează regenerarea țesuturilor, în recuperare și pentru unele probleme ale pielii.',
+    facts: [['Recuperare', 'durere, inflamație'], ['Piele', 'acnee, cicatrici'], ['Preț', 'după consult']] },
+  { group: 'Terapii', name: 'Soundsory', line: 'Muzică și mișcare', icon: 'headphones', href: '/soundsory/', mock: true,   // MOCK: all
+    desc: 'Program care îmbină muzica și mișcarea, cu căști speciale și exerciții simple, pentru echilibru, coordonare și atenție.',
+    facts: [['Sesiune', 'aprox. 30 min'], ['Program', 'câteva săptămâni'], ['Unde', 'acasă']] },
+  { group: 'Terapii', name: 'Forbrain', line: 'Vorbire, atenție și memorie', icon: 'ear', href: '/forbrain/', mock: true,   // MOCK: all
+    desc: 'Căști cu conducție osoasă care vă redau propria voce, pentru exersarea vorbirii, a atenției și a memoriei.',
+    facts: [['Sesiune', 'aprox. 20 min'], ['Program', 'câteva săptămâni'], ['Unde', 'acasă']] },
 ];

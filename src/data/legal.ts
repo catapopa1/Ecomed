@@ -64,8 +64,8 @@ const mail = (e: string) => `<a href="mailto:${e}">${e}</a>`;
 const address = `${site.street}, ${site.postalCode} ${site.city}`;
 const phone = `<a href="${site.phoneHref}">${site.phone}</a>`;
 const email = mail(site.email);
-/** who answers GDPR requests; until the owner names someone, the clinic e-mail */
-const privacyContact = c.privacyContact ?? email;
+/** who answers GDPR requests (the clinic e-mail, Cata 6 Dec 2026) */
+const privacyContact = mail(c.privacyContact ?? site.email);
 const operator = `<b>${c.name}</b>, CUI ${fill(c.cui, 'CUI')}, nr. de ordine în Registrul Comerțului ${fill(c.regCom, 'Nr. Registrul Comerțului')}, cu sediul social în ${fill(c.seat, 'Sediu social')}`;
 
 const ga4: string = site.ga4;

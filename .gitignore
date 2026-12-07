@@ -36,3 +36,6 @@ _legacy/images/
 
 # Design-checker cache
 .impeccable/hook.cache.json
+
+# the owner's raw answers (private, the repo is public)
+_client/

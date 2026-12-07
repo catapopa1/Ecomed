@@ -23,7 +23,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const jumps = [
   ...MAIN.map((s) => ({ href: `#${s.id}`, t: s.short, icon: s.icon, c: s.colour, d: s.hover, inc: s.includes.slice(0, 3).map((x) => x.t) })),
   { href: '#vouchere', t: 'Vouchere', icon: 'gift' as const, c: '#F5A02A', d: 'Șapte categorii de pachete, pentru dumneavoastră sau cadou.', inc: ['Pachete pentru corp', 'Îngrijire pentru față', 'Recuperare'] },
-  { href: '#auxiliare', t: 'Servicii auxiliare', icon: 'grid' as const, c: '#5E93D6', d: 'Investigații în clinică și terapii complementare.', inc: ['Ecografie', 'EKG și Holter TA', 'Neurofeedback'] },
+  { href: '#auxiliare', t: 'Servicii auxiliare', icon: 'grid' as const, c: '#5E93D6', d: 'Investigații în clinică și terapii complementare.', inc: ['Ecografie', 'EKG și Holter TA', 'Terapie cu laser'] },
 ];
 const grounds = ['navy', 'peach', 'light'] as const;
 const tx = ['zoomslide', 'iris', 'portal'];
@@ -41,8 +41,8 @@ const groups = ['Investigații', 'Terapii'] as const;
         </div>
         <div class="copy">
           <p class="chip liquid"><Icon name="heart-pulse" size="1rem" stroke={2} /> Clinica Ecomed · Oradea</p>
-          <h1 id="sv-h1">Servicii medicale <span class="accent">în Oradea</span></h1>
-          <p class="lead">Medicină de familie, recuperare medicală și terapii beauty, sub același acoperiș. Alegeți ce vă interesează sau sunați-ne și vă îndrumăm noi.</p>
+          <h1 id="sv-h1">Clinică medicală în Oradea <span class="accent">pentru întreaga familie</span></h1>
+          <p class="lead">Medicină de familie, recuperare medicală, investigații și terapii specializate, într-un singur loc.</p>
           <nav class="jumps" aria-label="Serviciile de pe această pagină">
             {jumps.map((j, i) => (
               <a class="jump liquid" href={j.href} style={`--c:${j.c};--jn:${i}`} data-j={i}>
@@ -108,21 +108,21 @@ const groups = ['Investigații', 'Terapii'] as const;
     <Section ground="peach" seed={307} id="auxiliare">
       <SectionHead eyebrow="05 · Servicii auxiliare" title="Investigații și terapii complementare" />
       <div class="ax" data-ax>
-        <div class="ax-list" role="tablist" aria-orientation="vertical" aria-label="Servicii auxiliare">
+        <nav class="ax-list" aria-label="Servicii auxiliare">
           {groups.map((g) => (
             <div class="ax-g">
               <p class="ax-gt">{g}</p>
               {AUX.map((a, k) => a.group === g && (
-                <button type="button" class:list={['ax-b', { on: k === 0 }]} role="tab" id={`axt-${k}`} aria-controls={`axp-${k}`} aria-selected={k === 0 ? 'true' : 'false'} tabindex={k === 0 ? 0 : -1} data-k={k}>
+                <a class:list={['ax-b', { on: k === 0 }]} href={a.href} id={`axt-${k}`} data-k={k}>
                   <span class="ax-bi"><Icon name={a.icon} size="1.3rem" stroke={1.9} /></span>{a.name}
-                </button>
+                </a>
               ))}
             </div>
           ))}
-        </div>
+        </nav>
         <div class="ax-panels">
           {AUX.map((a, k) => (
-            <article class:list={['ax-p', 'liquid', { on: k === 0 }]} role="tabpanel" id={`axp-${k}`} aria-labelledby={`axt-${k}`}>
+            <article class:list={['ax-p', 'liquid', { on: k === 0 }]} id={`axp-${k}`} aria-labelledby={`axt-${k}`}>
               <div class="ax-head">
                 <p class="ax-eb">{a.group} · {pad(k + 1)} / {AUX.length}</p>
                 <h3>{a.name}</h3>
@@ -220,26 +220,22 @@ const groups = ['Investigații', 'Terapii'] as const;
     hz.addEventListener('pointerleave', () => { hz.style.setProperty('--px', '0'); hz.style.setProperty('--py', '0'); });
   });
 
-  // ── servicii auxiliare: tabs (hover or focus on desktop, tap anywhere) ──
+  // ── servicii auxiliare: the list items are links to the pages (Cata 6 Dec). Desktop: hover or focus shows the
+  //    service in the panel, a click opens its page. Phones: a tap shows it in the panel; a tap on the one already
+  //    shown opens its page (the panel's „Aflați mai multe” too) ──
   document.querySelectorAll<HTMLElement>('[data-ax]').forEach((ax) => {
     ax.classList.add('ax-on');
-    const tabs = [...ax.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-    const panels = [...ax.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
-    const pick = (k: number, focus = false) => {
-      tabs.forEach((t) => { const y = +t.dataset.k! === k; t.classList.toggle('on', y); t.setAttribute('aria-selected', String(y)); t.tabIndex = y ? 0 : -1; });
+    const tabs = [...ax.querySelectorAll<HTMLAnchorElement>('.ax-b')];
+    const panels = [...ax.querySelectorAll<HTMLElement>('.ax-p')];
+    const pick = (k: number) => {
+      tabs.forEach((t) => t.classList.toggle('on', +t.dataset.k! === k));
       panels.forEach((p, i) => p.classList.toggle('on', i === k));
-      if (focus) tabs.find((t) => +t.dataset.k! === k)?.focus();
     };
     tabs.forEach((t) => {
       const k = +t.dataset.k!;
-      t.addEventListener('click', () => pick(k));
       t.addEventListener('pointerenter', () => { if (desk.matches) pick(k); });
-      t.addEventListener('keydown', (e) => {
-        const i = tabs.indexOf(t), n = tabs.length;
-        const to = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? (i - 1 + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
-        if (to < 0) return;
-        e.preventDefault(); pick(+tabs[to].dataset.k!, true);
-      });
+      t.addEventListener('focus', () => { if (desk.matches) pick(k); });   // not on phones: a tap focuses before its click
+      t.addEventListener('click', (e) => { if (!desk.matches && !t.classList.contains('on')) { e.preventDefault(); pick(k); } });
     });
   });
 </script>
@@ -360,7 +356,7 @@ const groups = ['Investigații', 'Terapii'] as const;
   .ax-g { display: grid; gap: 0.3rem; }
   .ax-gt { margin: 0 0 0.15rem 0.5rem; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ctx-eyebrow); }
   .ax-b { display: flex; align-items: center; gap: 0.8rem; width: 100%; padding: 0.4rem 1rem 0.4rem 0.4rem; border: 0; border-radius: 999px; background: transparent;
-    font: inherit; font-size: 1.3rem; font-weight: 500; line-height: 1.2; color: inherit; text-align: left; cursor: pointer;
+    font: inherit; font-size: 1.3rem; font-weight: 500; line-height: 1.2; color: inherit; text-align: left; text-decoration: none; cursor: pointer; box-sizing: border-box;
     transition: background-color 250ms ease, transform 300ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 250ms ease; }
   .ax-bi { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: rgb(255 255 255 / 0.6); color: var(--color-orange-ink, #B86200); transition: background-color 250ms ease, color 250ms ease; }
   .ax-b.on { background: rgb(255 255 255 / 0.75); font-weight: 650; transform: translateX(0.4rem); box-shadow: 0 0.8rem 1.6rem -1rem rgb(22 36 61 / 0.35); }
