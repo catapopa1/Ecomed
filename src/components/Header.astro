@@ -5,7 +5,7 @@
  * and on desktop the drop glides to whatever item the pointer is on.
  *
  * Menu (SEO.md §6, nestos pattern, order by Cata 24 Nov):
- * Acasă · Servicii (label → /servicii/, arrow → panel) · Vouchere (label → /vouchere/, arrow → panel) · Despre noi · Întrebări · Contact · call.
+ * Acasă · Servicii (label → /servicii/, arrow → panel) · Vouchere (label → /vouchere/, arrow → panel) · Despre noi · Întrebări · Contact · gift (in season, GiftNudge) · call.
  * Servicii panel: 3 main services, Vouchere, Toate serviciile; beside them (6 Dec 2026) a second column „Servicii suplimentare”,
  * the 8 extra pages grouped under Investigații and Terapii (AUX_SERVICES). The bar shows each link's full label (Întrebări frecvente in full, Cata 6 Dec); below 1180px its `short` one.
  * Vouchere panel (desktop only, Cata 2 Dec): the 7 groups with their designs, Toate voucherele.
@@ -15,6 +15,7 @@
  * Servicii opens its list with the 8 extra services after Vouchere cadou; like Vouchere, the other rows fade away while it is open.
  * Plain <a href> everywhere, so every link is crawlable.
  */
+import GiftNudge from './GiftNudge.astro';
 import Icon, { type IconName } from './ui/Icon.astro';
 import Button from './ui/Button.astro';
 import { site } from '../data/site';
@@ -123,6 +124,7 @@ const groups = GROUPS.map((g) => ({ g, n: vouchersIn(g.id).length, img: groupFil
       <ul class="soc" aria-label="Rețele sociale">
         {site.socials.map((x) => <li><a class="soc-a" href={x.href} target="_blank" rel="noopener" aria-label={x.name}><Icon name={x.icon} size="1.05rem" stroke={1.9} /></a></li>)}
       </ul>
+      <GiftNudge />
       <Button variant="call" class="call-desk" />
       <a class="round call-phone liquid" href={site.phoneHref} aria-label={`Sunați: ${site.phone}`}><Icon name="phone" size="1.25rem" stroke={2} /></a>
       <button class="round menu-btn liquid" type="button" aria-label="Deschide meniul" aria-haspopup="dialog" aria-controls="mmenu" data-menu-open>
@@ -194,7 +196,10 @@ const groups = GROUPS.map((g) => ({ g, n: vouchersIn(g.id).length, img: groupFil
     <ul class="soc m-soc" aria-label="Rețele sociale">
       {site.socials.map((x) => <li><a class={`soc-a s-${x.icon}`} href={x.href} target="_blank" rel="noopener" aria-label={x.name}><Icon name={x.icon} size="1.5rem" stroke={1.9} /></a></li>)}
     </ul>
-    <p class="m-hours">{site.hours.map((h) => <span>{h.days}: <b>{h.time}</b></span>)}</p>
+    <div class="m-hrow">
+      <p class="m-hours">{site.hours.map((h) => <span>{h.days}: <b>{h.time}</b></span>)}</p>
+      <GiftNudge bare />
+    </div>
   </div>
 </dialog>
 
@@ -422,13 +427,13 @@ const groups = GROUPS.map((g) => ({ g, n: vouchersIn(g.id).length, img: groupFil
   /* desktop items */
   /* the links centred in the room between the name and the call, a moderate gap between them (Cata 6 Dec: not glued, not spread) */
   .desk { min-width: 0; }
-  .items { position: relative; display: flex; align-items: center; justify-content: center; gap: 0.85rem; margin: 0 auto; padding: 0; list-style: none; }
+  .items { position: relative; display: flex; align-items: center; justify-content: center; gap: 0.45rem;   /* 0.85 → 0.45 for the gift icon (7 Dec) */ margin: 0 auto; padding: 0; list-style: none; }
   .item { position: relative; display: flex; align-items: center; }
   /* the full label from 1180px; narrower desktops (a tablet held sideways) show the short one so the bar still fits */
   .lb-short { display: none; }
   @media (max-width: 1179px) { .lb-full { display: none; } .lb-short { display: inline; } }
   .link {
-    position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: max(44px, 2.9rem); padding: 0 0.64rem;
+    position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: max(44px, 2.9rem); padding: 0 0.6rem;
     gap: 0.42rem; border-radius: var(--radius-pill); color: var(--color-navy); text-decoration: none; font-weight: 400; font-size: 1rem; white-space: nowrap;
     transition: color 200ms var(--ease-out);
   }
@@ -579,7 +584,8 @@ const groups = GROUPS.map((g) => ({ g, n: vouchersIn(g.id).length, img: groupFil
     .desk, .end :global(.call-desk), .end .soc { display: none; }
     .call-phone, .menu-btn { display: grid; }
     .brand { flex-direction: column; align-items: flex-start; gap: 0.2rem; padding: 0; }
-    .brand-name { font-size: 1.3rem; }
+    .brand-name { font-size: min(1.3rem, 5.1vw); }
+    .end { gap: 0.4rem; }
     .brand-sub { font-size: 0.78rem; }
   }
 
@@ -681,7 +687,7 @@ const groups = GROUPS.map((g) => ({ g, n: vouchersIn(g.id).length, img: groupFil
   .mmenu:has(#m-svc[data-open]) .m-sub .ic { width: 1.9rem; height: 1.9rem; }
   .mmenu:has(#m-svc[data-open]) .m-ic { width: 2.6rem; height: 2.6rem; }
   .mmenu:has(#m-svc[data-open]) .m-chev { width: 2.8rem; height: 2.8rem; }
-  @media (max-height: 760px) { .mmenu:has(#m-svc[data-open]) .m-hours { display: none; } }
+  @media (max-height: 760px) { .mmenu:has(#m-svc[data-open]) .m-hrow { display: none; } }
 
   /* Vouchere open (Cata 2 Dec): the other four rows fade away (those above up, those below down) and close up, so
      Vouchere sits on top with the 7 groups under it, big enough to read; closing brings them back */
@@ -733,7 +739,7 @@ const groups = GROUPS.map((g) => ({ g, n: vouchersIn(g.id).length, img: groupFil
      aside (both are in the footer) */
   .mmenu > nav { flex-shrink: 0; }
   .mmenu:has(#m-vou[data-open]) > nav { padding-block: 0.8rem; }
-  .mmenu:has(.m-subwrap[data-open]) :is(.m-soc, .m-hours) { display: none; }
+  .mmenu:has(.m-subwrap[data-open]) :is(.m-soc, .m-hrow) { display: none; }
   .mmenu:has(.m-subwrap[data-open]) .m-foot { margin-top: auto; }
   @media (max-height: 700px) { .m-foot { gap: 0.8rem; } .m-foot :global(.m-call) { min-height: 3.8rem; } }
 
@@ -746,7 +752,10 @@ const groups = GROUPS.map((g) => ({ g, n: vouchersIn(g.id).length, img: groupFil
   .m-soc .s-instagram { background: radial-gradient(circle at 30% 107%, #FDF497 0%, #FD5949 45%, #D6249F 60%, #285AEB 90%); --sc: #D6249F; }
   .m-soc .s-tiktok { background: #111; --sc: #25F4EE; box-shadow: inset 0 0 0 1.5px rgb(37 244 238 / 0.55), 0 0.6rem 1.3rem -0.6rem #FE2C55; }
   .m-soc .s-tiktok :global(svg) { filter: drop-shadow(-1.5px -1px 0 #25F4EE) drop-shadow(1.5px 1px 0 #FE2C55); }
-  .m-hours { margin: 0; display: grid; gap: 0.15rem; text-align: center; font-size: 1.15rem; color: rgb(255 255 255 / 0.8); }
+  /* the hours on the left, the gift icon on the right (Cata 7 Dec); out of season the hours stay alone, still on the left */
+  .m-hrow { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; padding-inline: 0.3rem 0; }
+  .m-hours span { white-space: nowrap; }
+  .m-hours { margin: 0; display: grid; gap: 0.15rem; text-align: center; font-size: min(1.15rem, 4vw); color: rgb(255 255 255 / 0.8); }
   .m-hours b { font-weight: 600; color: var(--color-orange); }
 
   /* with the services open the bottom shrinks too, at the same pace, and grows back on close */

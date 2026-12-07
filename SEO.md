@@ -291,10 +291,11 @@ Bold keyword = the page's primary target. The others are secondary and go in H2s
 
 *Seasonal landing · live until Feb 2027, then 301 → /vouchere/*
 
-- **Keywords:** **cadouri de Crăciun Oradea** · cadouri de Sărbători Oradea · idei cadouri Crăciun · voucher cadou Crăciun Oradea
-- **Title (55):** Cadouri de Crăciun în Oradea: vouchere | Clinica Ecomed
-- **Meta (140):** Idei de cadouri de Crăciun în Oradea: vouchere pentru corp, față și recuperare, cu o ședință cadou sau 20% reducere până pe 7 ianuarie 2027.
-- **H1:** Cadouri de Crăciun și de Sărbători, în Oradea
+- **Keywords (Cata 7 Dec 2026: searches that start with „cadouri Crăciun / Sărbători” + beauty / sănătate / vouchere):** **cadouri de Crăciun beauty** · cadouri de Crăciun sănătate · cadouri beauty Sărbători · cadouri de Sărbători Oradea · vouchere cadou Crăciun Oradea · idei cadouri Crăciun
+- **Title (56):** Cadouri de Crăciun beauty și sănătate în Oradea | Ecomed
+- **Meta (139):** Cadouri de Crăciun și de Sărbători în Oradea: vouchere beauty și pentru sănătate, cu o ședință cadou sau 20% reducere până pe 7 ianuarie.
+- **H1:** Cadouri de Crăciun și de Sărbători beauty și pentru sănătate
+- **Entry points:** the gift icon in the header (between Contact and the phone number on desktop, beside the call button on phones; every page, until 1 Feb 2027) instead of a menu item (Cata)
 - **Links out:** Vouchere hub + the 7 groups, Terapii beauty, Kinetoterapie, Contact
 - **Schema:** WebPage + OfferCatalog (promo offers with priceValidUntil 2027-01-07) + BreadcrumbList
 - **Note:** Meta and copy switch to normal-price wording on 8 Jan 2027 (driven by the promo config).

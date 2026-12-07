@@ -1,0 +1,56 @@
+---
+/**
+ * The gifts drawing (scripts/gift-art.mjs → src/data/giftArt.json): an open gift box drawn in the site's pen, inside
+ * the frame every drawing shares, with three of our real voucher fronts rising out of it (Cata 7 Dec 2026).
+ * The lines draw themselves as ServiceArt's do: inside the stage, the first time the scene arrives (the page marks the
+ * scene .drawn). Once the box is drawn, the vouchers come up out of its opening one after another and turn into place.
+ * No stage / no JS / reduced motion: everything simply shows. `land`: the 4:3 version (phones).
+ */
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import data from '../../data/giftArt.json';
+
+interface Props { land?: boolean; class?: string; eager?: boolean }
+const { land = false, class: cls, eager = false } = Astro.props;
+const set = land ? data.land : data;
+const files = import.meta.glob<{ default: ImageMetadata }>('../../assets/vouchere/voucher-*-fata.jpg', { eager: true });
+const front = (id: string) => files[`../../assets/vouchere/voucher-${id.toLowerCase().replace('.', '-')}-fata.jpg`].default;
+const AR = 1800 / 1005;
+/* Cata 7 Dec: zoomed in on the box and the vouchers (the frame's corners run off the plate's edges) */
+const Z = land ? 1.6 : 1.4, CX = 585 + (set.w - data.w) / 2, CY = 590;
+const vw = set.w / Z, vh = set.h / Z, vx = CX - vw / 2, vy = CY - vh / 2;
+const cards = await Promise.all(set.cards.map(async (c, i) => {
+  const img = await getImage({ src: front(c.id), width: 640, format: 'webp', quality: 86 });
+  const h = c.w / AR;
+  return {
+    src: img.src, i,
+    // place and size as a share of the drawing; the start: the box's opening, as a share of the card's own size
+    style: `left:${((c.x - c.w / 2 - vx) / vw) * 100}%;top:${((c.y - h / 2 - vy) / vh) * 100}%;width:${(c.w / vw) * 100}%;`
+      + `--r:${c.r}deg;--fx:${((c.from[0] - c.x) / c.w) * 100}%;--fy:${((c.from[1] - c.y) / h) * 100}%;--k:${i}`,
+  };
+}));
+---
+<div class:list={['gw', cls]} aria-hidden="true">
+  <svg class="ga" viewBox={`${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`} preserveAspectRatio="xMidYMid slice">
+    {set.paths.map((p) => <path class:list={['g-d', { rv: (p as { rev?: number }).rev }]} pathLength="1" d={p.d} stroke={p.col} stroke-width={p.w} style={`--d:${p.delay}s;--t:${p.dur}s`} />)}
+  </svg>
+  {cards.map((c) => <img class="gv" src={c.src} alt="" width="640" height="357" loading={eager ? 'eager' : 'lazy'} decoding="async" draggable="false" style={c.style} />)}
+</div>
+
+<style>
+  .gw { position: relative; width: 100%; height: 100%; }
+  .ga { display: block; width: 100%; height: 100%; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+  .g-d { fill: none; stroke-dasharray: 1 2; stroke-dashoffset: 0; transition: stroke-dashoffset var(--t) cubic-bezier(0.45, 0, 0.25, 1) calc(var(--d) * 0.7); }
+  :global(.stage-on .scene:not(.drawn)) .g-d { stroke-dashoffset: 1.02; transition: none; }
+  :global(.stage-on .scene:not(.drawn)) .g-d.rv { stroke-dashoffset: -1.02; }
+
+  /* the vouchers: a thin white edge and a soft shadow, as real cards lying over the drawing */
+  .gv { position: absolute; height: auto; aspect-ratio: 1800 / 1005; border-radius: 6.5% / 11.6%; object-fit: cover;
+    box-shadow: 0 0 0 2px #fff, 0 0.9rem 1.6rem -0.7rem rgb(22 36 61 / 0.55);
+    rotate: var(--r); translate: 0 0; scale: 1; opacity: 1;
+    transition: translate 1100ms cubic-bezier(0.2, 0.9, 0.25, 1) calc(1.15s + var(--k) * 0.22s), scale 1100ms cubic-bezier(0.2, 0.9, 0.25, 1) calc(1.15s + var(--k) * 0.22s),
+      rotate 1300ms cubic-bezier(0.2, 0.9, 0.25, 1) calc(1.15s + var(--k) * 0.22s), opacity 400ms ease calc(1.15s + var(--k) * 0.22s); }
+  /* before: tucked into the box's opening, small and straight */
+  :global(.stage-on .scene:not(.drawn)) .gv { translate: var(--fx) var(--fy); scale: 0.25; rotate: 0deg; opacity: 0; transition: none; }
+  @media (prefers-reduced-motion: reduce) { .g-d, .gv { transition: none !important; } }
+</style>

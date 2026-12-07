@@ -10,6 +10,9 @@
  *    fan out of it as a gallery you drag, swipe, scroll or step with the arrows; titles only (no details: those are
  *    on the group page, linked under it). Esc, ×, or a click outside sends it back into the wall.
  * No JS: every wall card is a plain link to its group page; the viewer never shows.
+ * `scene` (Cata 7 Dec 2026, /cadouri-de-sarbatori/): only the wall, as one scene of the page's own stage, its title from the
+ * `head` slot (the page styles it); `tx` = the scene's entrance. The viewer is moved to <body> by the script (a stage
+ * scene is transformed, and a fixed layer inside it would be pinned to the scene, not the screen).
  */
 import { Image, getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
@@ -25,6 +28,11 @@ const voucherFiles = import.meta.glob<{ default: ImageMetadata }>('../../assets/
 const groupImg = (id: string) => groupFiles[`../../assets/grupe/grupa-${id}.jpg`]?.default;
 const frontImg = (id: string) => voucherFiles[`../../assets/vouchere/voucher-${id.toLowerCase().replace('.', '-')}-fata.jpg`]?.default;
 
+interface Props { scene?: boolean; tx?: string; labelledby?: string }
+const { scene = false, tx = 'blinds', labelledby = 'vw-h1' } = Astro.props;
+/* the page's own stage around the wall and the call; in a scene the host page's stage is the wrapper */
+const Wrap = scene ? Fragment : 'div';
+const wrap = scene ? {} : { 'data-stage': '', 'data-stage-footer': '', class: 'vw-stage' };
 const pad = (n: number) => String(n).padStart(2, '0');
 const plural = (n: number) => (n === 1 ? '1 voucher' : `${n} vouchere`);
 
@@ -47,10 +55,11 @@ const cols = [[groups[0], groups[1]], [groups[2], groups[3], groups[4]], [groups
 ---
 <!-- one stage like home and servicii (stage.ts): the wall rises as a stretch of it, the call comes in with the iris,
      the footer rises over the stage when it lets go (data-stage-footer) -->
-<div data-stage data-stage-footer class="vw-stage">
-<div class="scene">
-<Section ground="light" seed={401} class="vw-sec" aria-labelledby="vw-h1">
+<Wrap {...wrap}>
+<div class="scene" data-tx={scene ? tx : undefined}>
+<Section ground="light" seed={401} class:list={['vw-sec', { 'vw-in': scene }]} aria-labelledby={labelledby}>
   <div class="vw-head" data-wall-head>
+    {scene ? <slot name="head" /> : <>
     <p class="chip liquid"><Icon name="gift" size="1rem" stroke={2} /> Vouchere cadou · Oradea</p>
     <h1 id="vw-h1">Vouchere pentru dumneavoastră <span class="accent">sau cadou</span></h1>
     <p class="lead">Șapte categorii de pachete, de la îngrijirea corpului și a feței până la recuperare la domiciliu. Alegeți o categorie și vedeți voucherele ei.</p>
@@ -58,6 +67,7 @@ const cols = [[groups[0], groups[1]], [groups[2], groups[3], groups[4]], [groups
       <Button variant="primary" size="lg" href="#categorii" iconEnd="chevron-down" class="vw-jump">Alegeți o categorie</Button>
       <Button variant="call" size="lg" />
     </div>
+    </>}
   </div>
 
   <div class="vw-scroll" id="categorii" data-wall-scroll>
@@ -88,6 +98,7 @@ const cols = [[groups[0], groups[1]], [groups[2], groups[3], groups[4]], [groups
 
 </div>
 
+{!scene && <>
 <!-- the call: navy like the footer under it; the facts in a glass box, three group designs fanned out beside it -->
 <div class="scene" data-tx="iris">
 <Section ground="navy" seed={402} class="vcta-sec" aria-labelledby="h-vcta">
@@ -112,7 +123,8 @@ const cols = [[groups[0], groups[1]], [groups[2], groups[3], groups[4]], [groups
   </div>
 </Section>
 </div>
-</div>
+</>}
+</Wrap>
 
 <!-- the viewer: one set of fronts per group; the script shows the chosen one -->
 <div class="vv" data-viewer hidden role="dialog" aria-modal="true" aria-labelledby="vv-t">
@@ -281,6 +293,7 @@ const cols = [[groups[0], groups[1]], [groups[2], groups[3], groups[4]], [groups
 
   /* ═══ the viewer ═══ */
   const vv = document.querySelector<HTMLElement>('[data-viewer]');
+  if (vv?.closest('[data-stage]')) document.body.appendChild(vv);   // scene mode: out of the transformed stage
   if (vv && wall) {
     const back = vv.querySelector<HTMLElement>('.vv-back')!;
     const ring = vv.querySelector<HTMLElement>('[data-ring]')!;

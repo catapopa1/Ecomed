@@ -1,0 +1,125 @@
+---
+/**
+ * The gift icon in the header (Cata 7 Dec 2026): between Contact and the phone number on desktop, beside the round call
+ * button on phones. No words: an orange circle with a gift, a ring pulsing out of it, and a little tremor every 3 seconds.
+ * Desktop: hovering (or focusing) it shows a small box under it, „Căutați cadouri de Crăciun?”, with a link to
+ * /cadouri-de-sarbatori/; a click on the icon goes straight there. Phones (no hover): the first tap opens the box, the
+ * box's button goes to the page; a tap outside closes it. Shown only in season (SEASON_ON, decided at build time).
+ * Both links are in the HTML (crawlable). Reduced motion: no pulse, no tremor.
+ */
+import Icon from './ui/Icon.astro';
+import { SEASON_ON, GIFTS_HREF, nudge } from '../data/cadouri';
+
+interface Props { bare?: boolean }
+/** bare: the icon alone, a plain link (the phone menu's bottom row, Cata 7 Dec): no box, the menu is already open */
+const { bare = false } = Astro.props;
+const here = Astro.url.pathname.startsWith(GIFTS_HREF);
+---
+{SEASON_ON && bare && (
+  <a class="hg-b hg-bare" href={GIFTS_HREF} aria-label="Cadouri de Crăciun și de Sărbători" aria-current={here ? 'page' : undefined}>
+    <i class="hg-ring" aria-hidden="true"></i>
+    <span class="hg-ic"><Icon name="gift" size="1.75rem" stroke={2} /></span>
+  </a>
+)}
+{SEASON_ON && !bare && (
+  <div class="hg" data-hg>
+    <a class="hg-b" href={GIFTS_HREF} aria-label="Cadouri de Crăciun și de Sărbători" aria-describedby="hg-box" aria-current={here ? 'page' : undefined} data-hg-b>
+      <i class="hg-ring" aria-hidden="true"></i>
+      <span class="hg-ic"><Icon name="gift" size="1.3rem" stroke={2} /></span>
+    </a>
+    <div class="hg-box liquid" id="hg-box" role="tooltip">
+      <p class="hg-q">{nudge.q}</p>
+      <p class="hg-t">{nudge.text}</p>
+      <a class="hg-go" href={GIFTS_HREF} tabindex="-1">{nudge.cta}<Icon name="arrow" size="1rem" stroke={2.4} /></a>
+    </div>
+  </div>
+)}
+
+<script>
+  const touch = matchMedia('(hover: none)');
+  document.querySelectorAll<HTMLElement>('[data-hg]').forEach((hg) => {
+    const b = hg.querySelector<HTMLAnchorElement>('[data-hg-b]')!;
+    const set = (open: boolean) => hg.classList.toggle('open', open);
+    // phones: the first tap shows the box; the box's own button (or a second tap) goes to the page
+    b.addEventListener('click', (e) => { if (touch.matches && !hg.classList.contains('open')) { e.preventDefault(); set(true); } });
+    addEventListener('pointerdown', (e) => { if (hg.classList.contains('open') && !hg.contains(e.target as Node)) set(false); });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+    addEventListener('scroll', () => set(false), { passive: true });
+
+    // Cata 7 Dec: desktop, the icon sits halfway between Contact and the call button (the links are centred, so the
+    // room on its left changes with the width); phones, the box centres on the screen, its arrow still on the icon
+    const box = hg.querySelector<HTMLElement>('.hg-box')!;
+    const desk = matchMedia('(min-width: 821px)');
+    const place = () => {
+      hg.style.translate = ''; box.style.removeProperty('--bx'); box.style.removeProperty('--ax');
+      const g = hg.getBoundingClientRect();
+      if (desk.matches) {
+        const last = [...document.querySelectorAll<HTMLElement>('.desk .items > .item')].pop();
+        const call = hg.parentElement?.querySelector<HTMLElement>('.call-desk');
+        if (!last || !call) return;
+        const shift = ((call.getBoundingClientRect().left - g.right) - (g.left - last.getBoundingClientRect().right)) / 2;
+        hg.style.translate = `${shift.toFixed(1)}px 0`;
+      } else {
+        const vw = document.documentElement.clientWidth, w = box.offsetWidth;
+        const left = (vw - w) / 2 - g.left;
+        box.style.setProperty('--bx', `${left.toFixed(1)}px`);
+        box.style.setProperty('--ax', `${(g.width / 2 - left).toFixed(1)}px`);
+      }
+    };
+    place();
+    document.fonts?.ready.then(place);
+    addEventListener('resize', place, { passive: true });
+  });
+</script>
+
+<style>
+  .hg { position: relative; display: grid; place-items: center; }
+
+  /* the icon: an orange circle, a ring pulsing out, a tremor every 3 seconds */
+  .hg-b { position: relative; display: grid; place-items: center; width: 3rem; height: 3rem; min-width: 44px; min-height: 44px; border-radius: 50%;
+    background: linear-gradient(160deg, #FFC24D, var(--color-orange)); color: var(--color-navy-900); text-decoration: none;
+    box-shadow: 0 0.6rem 1.3rem -0.5rem rgb(253 158 1 / 0.85), inset 0 1px 0 rgb(255 255 255 / 0.6);
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .hg-b:active { transform: scale(0.93); }
+  .hg-b:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+  .hg-ic { display: grid; place-items: center; animation: hg-shake 3s ease-in-out infinite; transform-origin: 50% 60%; }
+  .hg-ring { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 0 rgb(253 158 1 / 0.7); animation: hg-pulse 1.8s cubic-bezier(0.2, 0.7, 0.3, 1) infinite; pointer-events: none; }
+  @keyframes hg-pulse { 0% { box-shadow: 0 0 0 0 rgb(253 158 1 / 0.65); } 100% { box-shadow: 0 0 0 0.75rem rgb(253 158 1 / 0); } }
+  @keyframes hg-shake { 0%, 80%, 100% { rotate: 0deg; scale: 1; } 83% { rotate: -16deg; scale: 1.08; } 86% { rotate: 14deg; scale: 1.08; } 89% { rotate: -10deg; } 92% { rotate: 7deg; } 95% { rotate: -3deg; } }
+  @media (hover: hover) and (pointer: fine) { .hg-b:hover { transform: scale(1.08); } }
+
+  /* the box, under the icon (smoky navy glass, as the cookie banner) */
+  .hg-box { position: absolute; top: calc(100% + 0.9rem); left: 50%; z-index: 5; width: 19rem; padding: 1.1rem 1.2rem 1.2rem; border-radius: 1.5rem; text-align: center; color: #fff;
+    --lg-fill: radial-gradient(16rem 7rem at 50% 0%, rgb(253 158 1 / 0.3), transparent 70%), radial-gradient(14rem 7rem at 100% 100%, rgb(94 147 214 / 0.35), transparent 70%), rgb(22 36 61 / 0.9);
+    --lg-rim: rgb(255 255 255 / 0.6); --lg-edge: rgb(255 255 255 / 0.25); --lg-shadow: 0 1.4rem 2.8rem -1.2rem rgb(10 20 40 / 0.6);
+    background: var(--lg-fill);
+    opacity: 0; visibility: hidden; translate: -50% -0.5rem; scale: 0.96; transform-origin: 50% 0;
+    transition: opacity 260ms ease, translate 380ms cubic-bezier(0.2, 0.9, 0.25, 1), scale 380ms cubic-bezier(0.2, 0.9, 0.25, 1), visibility 0s linear 380ms; }
+  /* the little arrow pointing up at the icon */
+  .hg-box::before { content: ''; position: absolute; top: -0.45rem; left: 50%; width: 0.9rem; height: 0.9rem; translate: -50% 0; rotate: 45deg; border-radius: 0.2rem 0 0 0; background: rgb(22 36 61 / 0.9); }
+  /* a bridge over the gap, so the pointer can travel from the icon to the box */
+  .hg-box::after { content: ''; position: absolute; left: 0; right: 0; top: -1rem; height: 1rem; }
+  .hg:hover .hg-box, .hg:focus-within .hg-box, .hg.open .hg-box { opacity: 1; visibility: visible; translate: -50% 0; scale: 1; transition-delay: 0s; }
+  .hg-q { margin: 0; font-size: 1.15rem; line-height: 1.25; font-weight: 700; text-wrap: balance; }
+  .hg-t { margin: 0.4rem 0 0; font-size: 0.95rem; line-height: 1.45; color: rgb(255 255 255 / 0.82); text-wrap: balance; }
+  .hg-go { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; width: 100%; min-height: 2.8rem; margin-top: 0.9rem; border-radius: 999px;
+    font-size: 1rem; font-weight: 700; text-decoration: none; color: var(--color-navy-900); background: linear-gradient(180deg, #FFC24D, var(--color-orange));
+    box-shadow: 0 0.7rem 1.3rem -0.6rem rgb(253 158 1 / 0.8); transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1); touch-action: manipulation; }
+  .hg-go:active { transform: scale(0.97); }
+  @media (hover: hover) and (pointer: fine) { .hg-go:hover { transform: translateY(-2px); } }
+
+  /* phones: the box can't centre under an icon near the right edge: it hangs from the right instead */
+  @media (max-width: 820px) {
+    .hg-b { width: 2.75rem; height: 2.75rem; }
+    /* JS sets --bx (the box centred on the screen) and --ax (the arrow under the icon); without JS it hangs from the right */
+    .hg-box { left: var(--bx, auto); right: auto; width: min(19rem, calc(100vw - 2rem)); translate: 0 -0.5rem; transform-origin: var(--ax, 85%) 0; }
+    .hg-box:not([style*='--bx']) { right: -3.95rem; }
+    .hg-box::before { left: var(--ax, auto); right: auto; translate: -50% 0; }
+    .hg-box:not([style*='--bx'])::before { right: 4.8rem; translate: 0 0; }
+    .hg:hover .hg-box, .hg:focus-within .hg-box, .hg.open .hg-box { translate: 0 0; }
+    .hg:not(.open) .hg-box { opacity: 0; visibility: hidden; }
+  }
+  /* the phone menu's one: as big as the social buttons above it */
+  .hg-b.hg-bare { flex: none; width: 3.8rem; height: 3.8rem; }
+  @media (prefers-reduced-motion: reduce) { .hg-ic, .hg-ring { animation: none !important; } .hg-box { transition: opacity 200ms ease, visibility 0s linear 200ms; } }
+</style>
