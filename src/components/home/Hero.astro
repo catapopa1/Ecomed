@@ -4,7 +4,7 @@
  * The drawing is the REAL voucher 16 art (M/desene/desen_voucher_16.png, the face), mirrored to look left.
  * The art was traced into true vector lines at build time (scripts/hero-strokes.mjs → src/data/heroStrokes.json),
  * so it is crisp at any size. It "draws itself" once on load (dash transition per line): every line draws
- * from its outer end inwards, started by a front closing in from the four corners into the middle.
+ * from its end nearest the middle outwards, started by a front spreading from the middle (scripts/centre-out.mjs).
  * No JS / reduced motion: the drawing is simply there, complete.
  * Promo pill slot: none until there is a real promo (TODO (ask Cata)).
  */
@@ -38,10 +38,10 @@ const orange = art.paths.filter((p) => p.o);
         </defs>
         {/* the orange lines' soft glow: blurred copies that draw along with them */}
         <g class="glow" filter="url(#hero-glow)">
-          {orange.map((p) => <path class="a-d" pathLength="1" d={p.d} stroke={p.col} stroke-width={p.w * 1.8} style={st(p)} />)}
+          {orange.map((p) => <path class:list={['a-d', { rv: p.rev }]} pathLength="1" d={p.d} stroke={p.col} stroke-width={p.w * 1.8} style={st(p)} />)}
         </g>
         <g>
-          {art.paths.map((p) => <path class="a-d" pathLength="1" d={p.d} stroke={p.col} stroke-width={p.w} style={st(p)} />)}
+          {art.paths.map((p) => <path class:list={['a-d', { rv: p.rev }]} pathLength="1" d={p.d} stroke={p.col} stroke-width={p.w} style={st(p)} />)}
         </g>
       </svg>
       {/* hide before first paint so the draw starts from nothing; skipped with reduced motion (and without JS) */}
@@ -115,6 +115,7 @@ const orange = art.paths.filter((p) => p.o);
   /* draw-in: class selectors only (Chrome won't restyle SVG children matched by [pathLength]).
      The hidden offset sits just past 1 so a round cap can't leave a dot at a line's start. */
   .art.pre .a-d { stroke-dashoffset: 1.02; transition: none; }
+  .art.pre .a-d.rv { stroke-dashoffset: -1.02; }   /* drawn from its end: the inner end (centre-out, scripts/centre-out.mjs) */
   .a-d { transition: stroke-dashoffset var(--t) var(--ease-draw) var(--d); }
 
   @media (prefers-reduced-motion: reduce) {

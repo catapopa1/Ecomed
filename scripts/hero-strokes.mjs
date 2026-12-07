@@ -8,14 +8,15 @@
  *  - the band (a ribbon of 12 fine lines and an orange one) is rebuilt: its outer edges are traced and the
  *    lines spread evenly between them, the orange one follows its own traced path.
  * Voucher 15 is only read to tell the band and corner circles (both drawings have them) from the face.
- * Timing: every line draws from its outer end inwards (lines that cross the middle are split there and
- * drawn from both ends), started by a front that closes in from the four corners; one pen speed throughout.
+ * Timing: lines that cross the middle are split there; then centre-out.mjs times every line from its inner end
+ * outwards, started by a front spreading from the middle; one pen speed throughout.
  *
  * Usage: node scripts/hero-strokes.mjs <folder with desen_voucher_15.png and desen_voucher_16.png>
  * Writes src/data/heroStrokes.json.
  */
 import sharp from 'sharp';
 import fs from 'node:fs';
+import { centreOut } from './centre-out.mjs';
 
 const SRC = process.argv[2];
 const OUT_JSON = 'src/data/heroStrokes.json';
@@ -436,6 +437,6 @@ for (const p of paths) p.delay = +(p.delay - lag).toFixed(2);
 paths.sort((a, b) => a.o - b.o); // orange on top
 const hex = (c) => '#' + c.match(/\d+/g).map((v) => (+v).toString(16).padStart(2, '0')).join('');
 for (const p of paths) p.col = hex(p.col);
-fs.writeFileSync(OUT_JSON, JSON.stringify({ w: W, h: H, paths }));
+fs.writeFileSync(OUT_JSON, JSON.stringify({ w: W, h: H, paths: centreOut(paths, W, H) }));   // timing: centre outwards (Cata 6 Dec)
 const end = Math.max(...paths.map((p) => p.delay + p.dur));
 console.log('paths', paths.length, 'ends at', end.toFixed(2) + 's', 'bytes', fs.statSync(OUT_JSON).size);

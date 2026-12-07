@@ -6,12 +6,13 @@
  *    bridged where the band crossed them, the small rings on the body become exact circles;
  *  - familie: a new motif drawn here in the same pen (a stethoscope whose tube forms a heart, an ECG line and
  *    the chest piece in rings), since no voucher drawing shows family medicine.
- * Timing as the hero: lines draw from their outer end inwards, started by a front closing in from the corners.
+ * Timing as the hero: lines draw from their inner end outwards, a front spreading from the middle (centre-out.mjs).
  *
  * Usage: node scripts/service-art.mjs <M/desene folder>   → src/data/serviceArt.json
  */
 import sharp from 'sharp';
 import fs from 'node:fs';
+import { centreOut } from './centre-out.mjs';
 
 const SRC = process.argv[2];
 let W = 1179, H = 1400;
@@ -293,7 +294,7 @@ function timed(list) {
   });
   const lag = Math.min(...paths.map((p) => p.delay)) - 0.15;
   for (const p of paths) p.delay = +(p.delay - lag).toFixed(2);
-  return paths.sort((a, b) => a.o - b.o);
+  return centreOut(paths.sort((a, b) => a.o - b.o), W, H);   // then centre outwards (Cata 6 Dec)
 }
 
 /* ───────────── beauty: the face of voucher 7 stays the picture (Cata: "only the face looks good"); it draws

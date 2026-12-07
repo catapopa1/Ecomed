@@ -17,7 +17,7 @@ import faceLand from '../../assets/desene/desen-7-land.png';
 interface Props { art: 'familie' | 'kineto' | 'beauty' | 'hero'; land?: boolean; class?: string }
 const { art, land = false, class: cls } = Astro.props;
 const set = land ? data.land : data;
-const st = (p: { delay: number; dur: number }) => `--d:${p.delay}s;--t:${p.dur}s`;
+const st = (p: { delay: number; dur: number; rev?: number }) => `--d:${p.delay}s;--t:${p.dur}s`;
 const g = globalThis as { __artN?: number };
 const uid = `am${(g.__artN = (g.__artN ?? 0) + 1)}`;
 const img = art === 'beauty' ? await getImage({ src: land ? faceLand : face, width: land ? 1400 : 1000, format: 'webp' }) : null;
@@ -27,14 +27,14 @@ const b = set.beauty;
   <svg class:list={['sa', cls]} viewBox={`0 0 ${b.w} ${b.h}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
       <mask id={uid} maskUnits="userSpaceOnUse" x="0" y="0" width={b.w} height={b.h}>
-        {b.paths.map((p) => <path class="a-d" pathLength="1" d={p.d} stroke="#fff" stroke-width={p.w} style={st(p)} />)}
+        {b.paths.map((p) => <path class:list={['a-d', { rv: p.rev }]} pathLength="1" d={p.d} stroke="#fff" stroke-width={p.w} style={st(p)} />)}
       </mask>
     </defs>
     <image href={img.src} x="0" y="0" width={b.w} height={b.h} mask={`url(#${uid})`} preserveAspectRatio="none" />
   </svg>
 ) : (
   <svg class:list={['sa', cls]} viewBox={`0 0 ${set.w} ${set.h}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    {(art === 'hero' ? hero.paths : set[art as 'familie' | 'kineto']).map((p) => <path class="a-d" pathLength="1" d={p.d} stroke={p.col} stroke-width={p.w} style={st(p)} />)}
+    {(art === 'hero' ? hero.paths : set[art as 'familie' | 'kineto']).map((p) => <path class:list={['a-d', { rv: p.rev }]} pathLength="1" d={p.d} stroke={p.col} stroke-width={p.w} style={st(p)} />)}
   </svg>
 )}
 
@@ -42,5 +42,6 @@ const b = set.beauty;
   .sa { display: block; width: 100%; height: 100%; stroke-linecap: round; stroke-linejoin: round; fill: none; }
   .a-d { fill: none; stroke-dasharray: 1 2; stroke-dashoffset: 0; transition: stroke-dashoffset var(--t) cubic-bezier(0.45, 0, 0.25, 1) calc(var(--d) * 0.7); }
   :global(.stage-on .scene:not(.drawn)) .a-d { stroke-dashoffset: 1.02; transition: none; }
+  :global(.stage-on .scene:not(.drawn)) .a-d.rv { stroke-dashoffset: -1.02; }   /* drawn from its inner end (centre-out) */
   @media (prefers-reduced-motion: reduce) { .a-d { transition: none !important; } }
 </style>
