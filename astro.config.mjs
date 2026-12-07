@@ -13,12 +13,14 @@ import { fileURLToPath } from 'node:url';
  * module the page needs at the top of <head>, so they all download at once while the page is still arriving, and gives
  * the first eager image fetchpriority="high".
  */
+/** @returns {import('astro').AstroIntegration} */
 function preloadModules() {
   return {
     name: 'ecomed-preload-modules',
     hooks: {
       'astro:build:done': ({ dir }) => {
         const root = fileURLToPath(dir);
+        /** @param {string} src @param {Set<string>} seen */
         const deps = (src, seen) => {
           if (seen.has(src)) return;
           seen.add(src);
@@ -26,11 +28,13 @@ function preloadModules() {
           try { code = readFileSync(join(root, src), 'utf8'); } catch { return; }
           for (const m of code.matchAll(/(?:import|from)\s*["']([^"']+\.js)["']/g)) deps(posix.join(posix.dirname(src), m[1]), seen);
         };
+        /** @param {string} d */
         const walk = (d) => readdirSync(d).forEach((f) => {
           const p = join(d, f);
           if (statSync(p).isDirectory()) { if (f !== '_astro') walk(p); return; }
           if (!f.endsWith('.html')) return;
           let html = readFileSync(p, 'utf8');
+          /** @type {Set<string>} */
           const seen = new Set();
           for (const m of html.matchAll(/<script type="module" src="([^"]+)"/g)) deps(m[1], seen);
           // inline module scripts can import chunks too
