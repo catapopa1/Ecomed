@@ -1,0 +1,533 @@
+---
+/**
+ * /intrebari-frecvente/ · 2 the 40 questions (PLAN_raspunsuri.md, Agent A).
+ *
+ * Normal page flow, not a stage (a sticky index and 40 rows can't live in the pinned stage): the whole block is
+ * [data-free], so phones (pager.ts) and desktop wheel paging (paging.ts: a stretch over 1.6 screens) read it freely;
+ * [data-stop-end]: the reading stops on its last screen, and the next gesture glides to the call (Cata 6 Dec).
+ *
+ * Desktop: the list on the left (≈ 64%): 4 categories, each opening with a header (colour bar, icon, name, count,
+ * link to its page, range), then the questions as rows (number in the category's colour, the question, a + that
+ * turns into an orange ×). On the right (≈ 30%) a sticky liquid-glass index, vertically centred: the 4 categories
+ * stacked; the one being read (scrollspy) unfolds into its number chips (two rows each: 7 · 4 · 4 · 5 per row) and
+ * a line that previews the question under the pointer (or the one being read); the open question's chip is orange;
+ * a progress line on the panel's edge fills as the list is read; „Nu ați găsit răspunsul?” and the call at the bottom.
+ * Phones: the index becomes a sticky glass pill bar under the header (4 categories with their ranges, the current
+ * one highlighted and kept in view), the rows full width, category headers centred.
+ *
+ * Behaviour: one answer open at a time (grid rows 0fr → 1fr); opening writes #intrebarea-N (replaceState), so a
+ * question can be sent as a link; #intrebarea-N and the category anchors glide there (and open the question);
+ * a click on a row keeps that row still while the one above folds.
+ * No JS: every answer is open and readable (they only fold under html.fq-js, set inline before the list).
+ * Entrances: rows and headers rise in once, as they come into view (html.fq-anim; reveal.ts replays on the way
+ * back up, which blanked the bottom of the screen while reading upwards); reduced motion: no movement at all.
+ */
+import Section from '../Section.astro';
+import Button from '../ui/Button.astro';
+import Icon from '../ui/Icon.astro';
+import { FAQ, FAQ_CATS, faqIn, faqRange, faqNum, faqHtml } from '../../data/faq';
+
+const cats = FAQ_CATS.map((c) => ({ ...c, items: faqIn(c.id), range: faqRange(c.id) }));
+---
+<script is:inline>
+  /* before the list is drawn: fold the answers (JS is here) and hide what will rise in (motion allowed);
+     if the page script never starts, everything comes back after 4 s */
+  (function () {
+    var d = document.documentElement;
+    d.classList.add('fq-js');
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      d.classList.add('fq-anim');
+      setTimeout(function () { if (!window.__fqReady) d.classList.remove('fq-anim'); }, 4000);
+    }
+  })();
+</script>
+
+<div class="fq-body" data-free data-stop-end data-faq>
+  <Section ground="light" seed={4041} class="fq-sec" aria-label="Întrebările, pe categorii">
+    <nav class="pills liquid" aria-label="Categorii de întrebări" data-pills>
+      <ol class="pl-track" role="list" data-sideways>
+        {cats.map((c) => (
+          <li><a class="pl" href={`#${c.id}`} style={`--c:${c.colour}`} data-pill><i class="pl-dot" aria-hidden="true"></i><span>{c.short}</span><b>{c.range}</b></a></li>
+        ))}
+      </ol>
+      <span class="pl-prog" aria-hidden="true"><i></i></span>
+    </nav>
+
+    <div class="fq-wrap">
+      <div class="fq-list" data-list>
+        {cats.map((c) => (
+          <section class="fc" id={c.id} style={`--c:${c.colour}`} aria-labelledby={`h-${c.id}`}>
+            <header class="fc-h fx">
+              <span class="fc-ic" aria-hidden="true"><Icon name={c.icon} size="1.5rem" stroke={1.9} /></span>
+              <div class="fc-t">
+                <h2 id={`h-${c.id}`}>{c.name}</h2>
+                <p><span class="fc-r">{c.range} · </span>{c.items.length} întrebări<span class="fc-dot" aria-hidden="true"> · </span><a href={c.href}>{c.hrefLabel}<Icon name="arrow" size="1rem" stroke={2.2} /></a></p>
+              </div>
+              <span class="fc-range" aria-hidden="true">{c.range.split('–')[0]}<i>–</i>{c.range.split('–')[1]}</span>
+            </header>
+            <ol class="qs" role="list">
+              {c.items.map((f) => (
+                <li class="q fx" id={`intrebarea-${f.n}`} data-n={f.n}>
+                  <h3><button type="button" class="q-b" id={`qb-${f.n}`} aria-expanded="false" aria-controls={`qa-${f.n}`}>
+                    <span class="q-n">{faqNum(f.n)}</span><span class="q-t">{f.q}</span><span class="pm" aria-hidden="true"></span>
+                  </button></h3>
+                  <div class="q-a" id={`qa-${f.n}`} role="region" aria-labelledby={`qb-${f.n}`}>
+                    <div class="q-in">
+                      {f.a.map((line) => <p set:html={faqHtml(line)} />)}
+                      {f.link && <a class="q-more" href={f.link.href}>Aflați mai multe: {f.link.label}<Icon name="arrow" size="1rem" stroke={2.2} /></a>}
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ))}
+      </div>
+
+      <div class="fq-side">
+        <div class="fq-pin">
+          <nav class="ix liquid" aria-label="Cuprinsul întrebărilor">
+            <span class="ix-rail" aria-hidden="true"><i></i></span>
+            <p class="ix-eb">Cuprins <span>{FAQ.length} de întrebări</span></p>
+            <ol class="ix-cats" role="list">
+              {cats.map((c) => (
+                <li class="ix-cat" style={`--c:${c.colour};--cols:${c.cols}`} data-ix-cat>
+                  <a class="ix-row" href={`#${c.id}`}><i class="ix-dot" aria-hidden="true"></i><span>{c.name}</span><b>{c.range}</b></a>
+                  <div class="ix-more">
+                    <div class="ix-in">
+                      <ol class="ix-chips" role="list">
+                        {c.items.map((f) => <li><a href={`#intrebarea-${f.n}`} data-chip={f.n} aria-label={`Întrebarea ${f.n}: ${f.q}`}>{faqNum(f.n)}</a></li>)}
+                      </ol>
+                      <p class="ix-peek" aria-hidden="true" data-peek></p>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <div class="ix-help">
+              <p class="ix-q">Nu ați găsit răspunsul?</p>
+              <p class="ix-l">Sunați-ne, vă răspundem cu drag.</p>
+              <Button variant="call" />
+            </div>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </Section>
+</div>
+
+<script>
+  const body = document.querySelector<HTMLElement>('[data-faq]');
+  if (body) {
+    (window as unknown as { __fqReady?: boolean }).__fqReady = true;
+    const html = document.documentElement;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const phone = matchMedia('(max-width: 820px)');
+    const list = body.querySelector<HTMLElement>('[data-list]')!;
+    const rows = [...body.querySelectorAll<HTMLElement>('.q')];
+    const num = (r: HTMLElement) => Number(r.dataset.n);
+    const byN = new Map(rows.map((r) => [num(r), r]));
+    const cats = [...body.querySelectorAll<HTMLElement>('.fc')];
+    const ixCats = [...body.querySelectorAll<HTMLElement>('[data-ix-cat]')];
+    const pills = [...body.querySelectorAll<HTMLAnchorElement>('[data-pill]')];
+    const track = body.querySelector<HTMLElement>('.pl-track');
+    const pillBar = body.querySelector<HTMLElement>('[data-pills]');
+    const chips = new Map([...body.querySelectorAll<HTMLAnchorElement>('[data-chip]')].map((a) => [Number(a.dataset.chip), a]));
+    const bar = document.querySelector<HTMLElement>('.site-header .bar');
+    const question = (n: number) => byN.get(n)?.querySelector('.q-t')?.textContent ?? '';
+    const pad = (n: number) => String(n).padStart(2, '0');
+
+    /* where things sit in the page, leaving out the entrance's translate */
+    const layoutTop = (el: HTMLElement) => { let y = 0; for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null) y += e.offsetTop; return y; };
+    const rem = () => parseFloat(getComputedStyle(html).fontSize) || 16;
+    /** the fixed header, plus the sticky pill bar on phones, plus a little air */
+    const offset = () => {
+      const hdr = bar ? bar.offsetTop + bar.offsetHeight : 0;
+      if (phone.matches) return hdr + 0.4 * rem() + (pillBar?.offsetHeight ?? 0) + 0.7 * rem();
+      return hdr + 1 * rem();
+    };
+
+    /* ── glides: phones hand them to pager.ts (same feel as every jump there); desktop glides here, soft start and
+       a long gentle landing (paging.ts would carry the next wheel past the rest of the list); any wheel, touch or
+       key stops it and the page is the reader's again ── */
+    const bez = (x1: number, y1: number, x2: number, y2: number) => (x: number) => {
+      let t = x;
+      for (let i = 0; i < 8; i++) {
+        const cx = 3 * x1 * t * (1 - t) ** 2 + 3 * x2 * t * t * (1 - t) + t ** 3 - x;
+        const dx = 3 * x1 * (1 - t) ** 2 + 6 * (x2 - x1) * t * (1 - t) + 3 * (1 - x2) * t * t;
+        if (Math.abs(cx) < 1e-5 || Math.abs(dx) < 1e-6) break;
+        t = Math.min(1, Math.max(0, t - cx / dx));
+      }
+      return 3 * y1 * t * (1 - t) ** 2 + 3 * y2 * t * t * (1 - t) + t ** 3;
+    };
+    const ease = bez(0.45, 0.05, 0.15, 1);
+    let gl = 0;
+    const stopOwn = () => { if (gl) { cancelAnimationFrame(gl); gl = 0; } };
+    (['wheel', 'touchstart', 'keydown', 'mousedown'] as const).forEach((t) => addEventListener(t, stopOwn, { passive: true }));
+    const ownGlide = (y: number) => {
+      stopOwn();
+      const from = scrollY, d = y - from;
+      if (Math.abs(d) < 2) return;
+      const dur = Math.min(2200, Math.max(650, 550 + (350 * Math.abs(d)) / innerHeight));
+      const t0 = performance.now();
+      const step = (t: number) => {
+        const k = Math.min(1, (t - t0) / dur);
+        scrollTo({ top: from + d * ease(k), behavior: 'instant' });
+        gl = k < 1 ? requestAnimationFrame(step) : 0;
+      };
+      gl = requestAnimationFrame(step);
+    };
+    const glide = (y: number) => {
+      y = Math.round(Math.max(0, Math.min(html.scrollHeight - innerHeight, y)));
+      if (reduced.matches) { scrollTo({ top: y, behavior: 'auto' }); return; }
+      if (phone.matches) {
+        const d = { y, done: false };
+        dispatchEvent(new CustomEvent('pager:glide', { detail: d }));
+        if (d.done) return;
+      }
+      ownGlide(y);
+    };
+
+    /* ── one answer open at a time ── */
+    let open: HTMLElement | null = null;
+    const answer = (r: HTMLElement) => r.querySelector<HTMLElement>('.q-a')!;
+    const setRow = (r: HTMLElement, on: boolean) => {
+      r.classList.toggle('on', on);
+      r.querySelector('.q-b')!.setAttribute('aria-expanded', String(on));
+      chips.get(num(r))?.classList.toggle('open', on);
+    };
+    const setHash = (id: string | null) => {
+      try { history.replaceState(history.state, '', id ? `#${id}` : location.pathname + location.search); } catch { /* file:// */ }
+    };
+    /** opens r (null: closes the open one); returns how much the page above r shrinks as the other one folds */
+    const openRow = (r: HTMLElement | null) => {
+      let shrink = 0;
+      if (open && open !== r) {
+        if (r && layoutTop(open) < layoutTop(r)) shrink = answer(open).offsetHeight;
+        setRow(open, false);
+      }
+      if (r) setRow(r, true);
+      setHash(r ? r.id : null);
+      open = r;
+      ask();
+      return shrink;
+    };
+    /* the clicked row stays where it is while the open one above it folds */
+    const hold = (r: HTMLElement, top: number) => {
+      const t0 = performance.now();
+      const step = (t: number) => {
+        const dy = r.getBoundingClientRect().top - top;
+        if (Math.abs(dy) > 0.5) scrollBy({ top: dy, behavior: 'instant' });
+        if (t - t0 < 700) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+    /* once it has opened: if the answer runs past the bottom of the screen, bring it up (never the question under the header) */
+    const showAnswer = (r: HTMLElement) => window.setTimeout(() => {
+      if (open !== r) return;
+      const a = r.getBoundingClientRect(), over = answer(r).getBoundingClientRect().bottom - (innerHeight - 1.2 * rem());
+      const room = a.top - offset();
+      if (over > 8 && room > 8) glide(scrollY + Math.min(over, room));
+    }, reduced.matches ? 30 : 560);
+    rows.forEach((r) => r.querySelector('.q-b')!.addEventListener('click', () => {
+      stopOwn();
+      if (open === r) { openRow(null); return; }
+      const top = r.getBoundingClientRect().top;
+      if (openRow(r)) hold(r, top);
+      showAnswer(r);
+    }));
+
+    /* ── jumps: the tiles, the index, the pills, links inside answers, the URL ── */
+    const goRow = (r: HTMLElement) => { stopOwn(); const s = openRow(r); glide(layoutTop(r) - s - offset()); };
+    const goCat = (c: HTMLElement) => { stopOwn(); setHash(c.id); glide(layoutTop(c) - offset()); };
+    const target = (id: string) => {
+      const m = /^intrebarea-(\d+)$/.exec(id);
+      if (m) { const r = byN.get(Number(m[1])); return r ? { r } : null; }
+      const c = cats.find((x) => x.id === id);
+      return c ? { c } : null;
+    };
+    // runs before pager.ts's own handler for #links (that one is on window and skips a click already taken)
+    document.addEventListener('click', (e) => {
+      if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.('a[href^="#"]') as HTMLAnchorElement | null;
+      const t = a && target(decodeURIComponent(a.hash.slice(1)));
+      if (!t) return;
+      e.preventDefault();
+      if (t.r) goRow(t.r); else goCat(t.c!);
+    });
+    const fromHash = () => {
+      const t = target(decodeURIComponent(location.hash.slice(1)));
+      if (!t) return;
+      if (t.r) openRow(t.r);
+      const y = layoutTop(t.r ?? t.c!) - offset();
+      if (Math.abs(scrollY - y) > 4) glide(y);
+    };
+    addEventListener('hashchange', fromHash);
+    const first = () => requestAnimationFrame(() => { fromHash(); document.fonts?.ready.then(() => { if (location.hash && !gl) fromHash(); }); });
+    if (document.readyState === 'complete') first(); else addEventListener('load', first, { once: true });
+
+    /* ── scrollspy: the category and the question being read, the progress line ── */
+    let curCat = -1, curN = 0, raf = 0, peekN = 0;
+    const peeks = ixCats.map((x) => x.querySelector<HTMLElement>('[data-peek]')!);
+    const peek = (n: number) => {
+      const r = byN.get(n);
+      const i = r ? cats.indexOf(r.closest<HTMLElement>('.fc')!) : -1;
+      if (i < 0 || !peeks[i]) return;
+      peeks[i].innerHTML = '';
+      const b = document.createElement('b');
+      b.textContent = pad(n);
+      peeks[i].append(b, ' ', question(n));
+    };
+    const centre = (a: HTMLElement) => {
+      if (!track) return;
+      track.scrollTo({ left: a.offsetLeft - (track.clientWidth - a.offsetWidth) / 2, behavior: reduced.matches ? 'auto' : 'smooth' });
+    };
+    const paint = () => {
+      raf = 0;
+      const line = scrollY + offset() + innerHeight * 0.12;
+      let ci = 0;
+      cats.forEach((c, i) => { if (layoutTop(c) <= line) ci = i; });
+      let n = rows.length ? num(rows[0]) : 0;
+      for (const r of rows) { if (layoutTop(r) <= line) n = num(r); else break; }
+      const top = layoutTop(list) - offset(), end = layoutTop(list) + list.offsetHeight - innerHeight;
+      body.style.setProperty('--fq-p', Math.max(0, Math.min(1, (scrollY - top) / Math.max(1, end - top))).toFixed(4));
+      if (ci !== curCat) {
+        curCat = ci;
+        ixCats.forEach((x, i) => {
+          x.classList.toggle('on', i === ci);
+          const a = x.querySelector('.ix-row')!;
+          if (i === ci) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+        });
+        pills.forEach((a, i) => { if (i === ci) { a.setAttribute('aria-current', 'true'); if (phone.matches) centre(a); } else a.removeAttribute('aria-current'); });
+      }
+      if (n !== curN) {
+        chips.get(curN)?.classList.remove('cur');
+        chips.get(n)?.classList.add('cur');
+        curN = n;
+        if (!peekN) peek(n);
+      }
+    };
+    function ask() { if (!raf) raf = requestAnimationFrame(paint); }
+    addEventListener('scroll', ask, { passive: true });
+    addEventListener('resize', () => { curCat = -1; ask(); });
+    rows.forEach((r) => answer(r).addEventListener('transitionend', ask));
+    ask();
+    // the preview line: the chip under the pointer (or in focus), else the question being read
+    chips.forEach((a, n) => {
+      const on = () => { peekN = n; peek(n); };
+      const off = () => { peekN = 0; peek(curN); };
+      a.addEventListener('pointerenter', on); a.addEventListener('focus', on);
+      a.addEventListener('pointerleave', off); a.addEventListener('blur', off);
+    });
+    // each category's preview starts on its first question, so an unfolding category never shows an empty line
+    cats.forEach((c) => { const r = c.querySelector<HTMLElement>('.q'); if (r) peek(num(r)); });
+    peek(curN || 1);
+
+    /* ── entrances: once, as each comes into view (the list's panel and pill bar when the list arrives) ── */
+    if (html.classList.contains('fq-anim')) {
+      const io = new IntersectionObserver((es) => {
+        let k = 0;
+        es.filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+          .forEach((e) => {
+            const el = e.target as HTMLElement;
+            el.style.setProperty('--d', `${Math.min(k++, 6) * 70}ms`);
+            el.classList.add('in');
+            io.unobserve(el);
+          });
+      }, { rootMargin: '0px 0px -6% 0px' });
+      body.querySelectorAll<HTMLElement>('.fx').forEach((el) => io.observe(el));
+      const once = (el: Element | null, threshold: number) => {
+        if (!el) return;
+        const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { el.classList.add('in'); o.disconnect(); } }, { threshold });
+        o.observe(el);
+      };
+      once(body, 0.08);
+      once(document.querySelector('.fq-call'), 0.3);
+    }
+  }
+</script>
+
+<style>
+  /* the list is read with the page moving under it: no scroll anchoring here (glides and the row hold do it) */
+  .fq-body { overflow-anchor: none; }
+  /* the bottom air sits inside the grid, so the index's column (the sticky pin's track) runs to the section's end:
+     the pin no longer slides up over the last stretch (Cata 6 Dec) */
+  :global(.fq-sec.section) { padding-top: 7.4rem; padding-bottom: 0; }
+  .fq-list { padding-bottom: 6rem; }
+  .fq-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 4.5rem; max-width: var(--container-page); margin: 0 auto; }
+
+  /* ── entrances (html.fq-anim; nothing hidden without it) ── */
+  .fx { transition: opacity 700ms ease var(--d, 0ms), translate 900ms cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms); }
+  :global(html.fq-anim) .fx:not(.in) { opacity: 0; translate: 0 1.6rem; }
+  .ix, .pills { transition: opacity 800ms ease 150ms, translate 1000ms cubic-bezier(0.22, 1, 0.36, 1) 150ms; }
+  :global(html.fq-anim) .fq-body:not(.in) .ix { opacity: 0; translate: 2rem 0; }
+  :global(html.fq-anim) .fq-body:not(.in) .pills { opacity: 0; translate: 0 -0.8rem; }
+
+  /* ── a category: colour bar, icon, name, count and its page, the range ── */
+  .fc { scroll-margin-top: 6.4rem; }
+  .fc + .fc { margin-top: 4.6rem; }
+  .fc-h { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1.1rem; margin: 0 0 1.1rem; padding: 0.15rem 0 1.25rem 1.5rem; }
+  .fc-h::before { content: ''; position: absolute; left: 0; top: 0.15rem; bottom: 1.25rem; width: 0.38rem; border-radius: 1rem;
+    background: linear-gradient(180deg, var(--c), color-mix(in srgb, var(--c) 35%, transparent)); }
+  .fc-h::after { content: ''; position: absolute; left: 1.5rem; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 80%, transparent), transparent 85%); }
+  .fc-ic { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 50%; background: var(--c); color: var(--color-navy-900);
+    box-shadow: 0 0.7rem 1.4rem -0.7rem var(--c), inset 0 1px 0 rgb(255 255 255 / 0.6); }
+  .fc-t h2 { margin: 0; font-size: 2.1rem; line-height: 1.1; letter-spacing: -0.02em; font-weight: 700; color: var(--color-navy-900); }
+  .fc-t p { margin: 0.35rem 0 0; font-size: 1.02rem; line-height: 1.5; color: var(--color-navy); }
+  .fc-r { display: none; }
+  .fc-t a { display: inline-flex; align-items: center; gap: 0.35rem; vertical-align: bottom; font-weight: 600; color: var(--color-sky-ink); text-decoration: none; }
+  .fc-t a :global(svg) { transition: translate 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .fc-range { font-size: 3.4rem; line-height: 1; font-weight: 800; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; color: var(--color-navy-900); }
+  .fc-range i { font-style: normal; color: color-mix(in srgb, var(--c) 75%, var(--color-navy-900)); padding: 0 0.04em; }
+
+  /* ── the questions ── */
+  .qs { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+  .q {
+    scroll-margin-top: 6.4rem; border-radius: 1.35rem; background: rgb(255 255 255 / 0.64);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 0 0 1px rgb(255 255 255 / 0.55), 0 0.9rem 1.8rem -1.4rem rgb(22 36 61 / 0.4);
+    transition: opacity 700ms ease var(--d, 0ms), translate 900ms cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms), background-color 350ms ease, box-shadow 450ms ease;
+  }
+  .q.on { background: rgb(255 255 255 / 0.95); box-shadow: inset 0 0 0 1.5px var(--c), 0 1.5rem 2.8rem -1.6rem rgb(22 36 61 / 0.5); }
+  .q h3 { margin: 0; font: inherit; }
+  .q-b {
+    all: unset; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem; width: 100%; min-height: 4.4rem;
+    padding: 0.8rem 1rem 0.8rem 0.9rem; border-radius: 1.35rem; cursor: pointer; font-size: 1.14rem; font-weight: 600; line-height: 1.35; color: var(--color-navy-900);
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  }
+  .q-b:focus-visible { outline: 3px solid var(--color-navy-900); outline-offset: -3px; }
+  .q-n { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--c); font-size: 0.98rem; font-weight: 700; font-variant-numeric: tabular-nums;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 0.4rem 0.9rem -0.5rem var(--c); transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1); }
+  /* + that turns into an orange × */
+  .pm { position: relative; width: 2.3rem; height: 2.3rem; border-radius: 50%; background: var(--color-navy-900);
+    transition: background-color 300ms ease, transform 550ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .pm::before, .pm::after { content: ''; position: absolute; left: 50%; top: 50%; width: 0.9rem; height: 2px; margin: -1px 0 0 -0.45rem; border-radius: 2px; background: var(--color-white); transition: background-color 300ms ease; }
+  .pm::after { transform: rotate(90deg); }
+  .q.on .pm { background: var(--color-orange); transform: rotate(135deg); }
+  .q.on .pm::before, .q.on .pm::after { background: var(--color-navy-900); }
+  :global(html:not(.fq-js)) .pm { display: none; }   /* no JS: the answers are simply open */
+  .q-b:active .pm { scale: 0.92; }
+
+  /* the answer: open without JS; with JS it folds (grid rows 0fr → 1fr, like the service pages) */
+  .q-a { display: grid; grid-template-rows: 1fr; }
+  :global(html.fq-js) .q-a { grid-template-rows: 0fr; transition: grid-template-rows 550ms cubic-bezier(0.22, 1, 0.36, 1); }
+  :global(html.fq-js) .q.on .q-a { grid-template-rows: 1fr; }
+  .q-in { min-height: 0; overflow: hidden; padding: 0 1.6rem 0 4.5rem; }
+  :global(html.fq-js) .q-in > * { opacity: 0; transition: opacity 250ms ease; }
+  :global(html.fq-js) .q.on .q-in > * { opacity: 1; transition: opacity 450ms ease 140ms; }
+  .q-in p { margin: 0 0 0.6rem; font-size: 1.07rem; line-height: 1.6; color: var(--color-navy); }
+  .q-in > :last-child { margin-bottom: 1.35rem; }
+  .q-in :global(a:not(.q-more)) { color: var(--color-sky-ink); font-weight: 500; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+  .q-more { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.75rem; margin-top: 0.35rem; padding: 0 1rem 0 1.1rem; border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--c) 24%, white); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 65%, transparent);
+    font-size: 1rem; font-weight: 600; color: var(--color-navy-900); text-decoration: none; transition: background-color 250ms ease, transform 250ms ease; }
+  .q-more:active { transform: scale(0.97); }
+  .q-more :global(svg) { transition: translate 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+  /* ── the index (desktop): sticky glass panel, vertically centred under the header ── */
+  .fq-side { min-width: 0; }
+  .fq-pin { position: sticky; top: 6rem; height: calc(100vh - 6rem); height: calc(100svh - 6rem); display: flex; align-items: center; padding-bottom: 1.2rem; }
+  .ix { position: relative; width: 100%; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+    padding: 1.3rem 1.25rem 1.3rem 1.9rem; border-radius: var(--radius-xl); --lg-fill: rgb(255 255 255 / 0.42); --lg-solid: rgb(255 255 255 / 0.94); }
+  .ix::-webkit-scrollbar { display: none; }
+  /* the progress line along the panel's left edge */
+  .ix-rail { position: absolute; left: 0.8rem; top: 1.7rem; bottom: 1.7rem; width: 3px; border-radius: 3px; background: rgb(22 36 61 / 0.1); overflow: hidden; }
+  .ix-rail i { position: absolute; inset: 0; background: linear-gradient(180deg, var(--color-sky-500), var(--color-orange)); transform-origin: 50% 0; transform: scaleY(var(--fq-p, 0)); }
+  :global(html:not(.fq-js)) .ix-rail, :global(html:not(.fq-js)) .pl-prog { display: none; }
+  .ix-eb { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0.3rem 0.8rem 0.55rem; font-size: var(--text-eyebrow); letter-spacing: var(--text-eyebrow--letter-spacing);
+    text-transform: uppercase; font-weight: 700; color: var(--color-navy-900); }
+  .ix-eb span { text-transform: none; letter-spacing: 0; font-size: 0.95rem; font-weight: 500; color: var(--color-navy); }
+  .ix-cats { display: grid; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+  .ix-cat { border-radius: 1.15rem; transition: background-color 450ms ease, box-shadow 450ms ease; }
+  .ix-cat.on { background: rgb(255 255 255 / 0.66); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 70%, transparent), 0 0.9rem 1.8rem -1.3rem rgb(22 36 61 / 0.45); }
+  .ix-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; min-height: 3.05rem; padding: 0 0.95rem 0 0.85rem; border-radius: 1.15rem;
+    font-size: 1.04rem; font-weight: 500; color: var(--color-navy); text-decoration: none; transition: color 300ms ease; }
+  .ix-row b { font-size: 0.98rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-navy); }
+  .ix-cat.on .ix-row, .ix-cat.on .ix-row b { color: var(--color-navy-900); font-weight: 600; }
+  .ix-cat.on .ix-row b { font-weight: 800; }
+  .ix-dot { width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--c) 28%, transparent); transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .ix-cat.on .ix-dot { transform: scale(1.3); }
+  /* the category being read unfolds into its chips (same pace as every dropdown on the site) */
+  .ix-more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-dropdown) var(--ease-drop); }
+  .ix-cat.on .ix-more { grid-template-rows: 1fr; }
+  .ix-in { min-height: 0; overflow: hidden; }
+  .ix-cat:not(.on) .ix-in { visibility: hidden; transition: visibility 0s linear var(--dur-dropdown); }
+  .ix-chips { display: grid; grid-template-columns: repeat(var(--cols), 2.55rem); justify-content: center; gap: 0.42rem; margin: 0; padding: 0.25rem 0.8rem 0; list-style: none; }
+  .ix-chips a { display: grid; place-items: center; width: 2.55rem; height: 2.55rem; border-radius: 0.8rem; font-size: 0.95rem; font-weight: 700; font-variant-numeric: tabular-nums;
+    color: var(--color-navy-900); text-decoration: none; background: color-mix(in srgb, var(--c) 18%, white); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 50%, transparent);
+    transition: background-color 250ms ease, box-shadow 250ms ease, transform 250ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .ix-chips a:active { transform: scale(0.94); }
+  .ix-chips a:focus-visible { outline: 3px solid var(--color-navy-900); outline-offset: 2px; }
+  .ix-chips a.cur { background: var(--c); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 0.4rem 0.9rem -0.4rem var(--c); }
+  .ix-chips a.open { background: var(--color-orange); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 0.5rem 1.1rem -0.4rem rgb(253 158 1 / 0.9); }
+  .ix-peek { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.7em; margin: 0.7rem 0.95rem 0.85rem; font-size: 0.98rem; line-height: 1.35; color: var(--color-navy); }
+  .ix-peek :global(b) { margin-right: 0.15rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--color-navy-900); }
+  :global(html:not(.fq-js)) .ix-peek { display: none; }
+  .ix-help { display: grid; justify-items: center; gap: 0.2rem; margin-top: 1rem; padding: 1rem 0.3rem 0.1rem; border-top: 1px solid rgb(22 36 61 / 0.1); text-align: center; }
+  .ix-q { margin: 0; font-size: 1.14rem; font-weight: 700; color: var(--color-navy-900); }
+  .ix-l { margin: 0 0 0.7rem; font-size: 1rem; color: var(--color-navy); }
+  .ix-help :global(.btn) { width: 100%; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .q-b:hover .q-n { transform: scale(1.08); }
+    .q:not(.on):has(.q-b:hover) { background: rgb(255 255 255 / 0.84); }
+    .fc-t a:hover :global(svg), .q-more:hover :global(svg) { translate: 0.2rem 0; }
+    .q-more:hover { background: color-mix(in srgb, var(--c) 40%, white); }
+    .ix-row:hover { color: var(--color-navy-900); }
+    .ix-chips a:hover { transform: translateY(-2px); background: var(--color-white); }
+    .ix-chips a.cur:hover { background: var(--c); }
+    .ix-chips a.open:hover { background: var(--color-orange); }
+  }
+
+  /* the pill bar is the phone's index */
+  .pills { display: none; }
+
+  /* ── phones: the list reads freely; the pill bar sticks under the header; headers centred; rows full width ── */
+  @media (max-width: 820px) {
+    :global(.fq-sec.section) { padding-top: calc(4.9rem + env(safe-area-inset-top, 0px)); padding-bottom: 3.5rem; }
+    .fq-wrap { display: block; }
+    .fq-list { padding-bottom: 0; }
+    .fq-side { display: none; }
+
+    .pills { display: block; position: sticky; z-index: 5; top: calc(4.9rem + env(safe-area-inset-top, 0px)); margin: 0 -0.4rem 1.8rem; padding: 0.35rem;
+      border-radius: 1.45rem; --lg-fill: rgb(255 255 255 / 0.55); --lg-solid: rgb(255 255 255 / 0.95); }
+    .pl-track { position: relative; display: flex; gap: 0.3rem; margin: 0; padding: 0; list-style: none; overflow-x: auto; overscroll-behavior-x: contain;
+      scroll-snap-type: x proximity; scrollbar-width: none; }
+    .pl-track::-webkit-scrollbar { display: none; }
+    .pl { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 3rem; padding: 0 1rem 0 0.8rem; border-radius: 1.15rem; white-space: nowrap; scroll-snap-align: center;
+      font-size: 1.04rem; font-weight: 500; color: var(--color-navy); text-decoration: none; transition: background-color 300ms ease, box-shadow 300ms ease, color 300ms ease;
+      -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+    .pl b { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-navy-900); }
+    .pl-dot { flex: none; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 0.22rem color-mix(in srgb, var(--c) 28%, transparent); }
+    .pl[aria-current] { background: var(--color-white); color: var(--color-navy-900); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--c), 0 0.5rem 1rem -0.6rem rgb(22 36 61 / 0.45); }
+    .pl:active { transform: scale(0.97); }
+    .pl-prog { position: absolute; left: 1.3rem; right: 1.3rem; bottom: 0.16rem; height: 2px; border-radius: 2px; background: rgb(22 36 61 / 0.08); overflow: hidden; }
+    .pl-prog i { position: absolute; inset: 0; background: linear-gradient(90deg, var(--color-sky-500), var(--color-orange)); transform-origin: 0 50%; transform: scaleX(var(--fq-p, 0)); }
+
+    .fc { scroll-margin-top: calc(9.4rem + env(safe-area-inset-top, 0px)); }
+    .fc + .fc { margin-top: 3.2rem; }
+    .fc-h { grid-template-columns: 1fr; justify-items: center; gap: 0.55rem; margin-bottom: 1rem; padding: 1rem 0 1.1rem; text-align: center; }
+    .fc-h::before { left: 50%; top: 0; bottom: auto; width: 3.2rem; height: 0.36rem; translate: -50% 0; background: var(--c); }
+    .fc-h::after { left: 8%; right: 8%; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 80%, transparent), transparent); }
+    .fc-ic { width: 3rem; height: 3rem; margin-top: 0.4rem; }
+    .fc-t h2 { font-size: min(1.85rem, 8vw); }
+    .fc-t p { margin-top: 0.4rem; font-size: 1.05rem; }
+    .fc-r { display: inline; font-weight: 700; color: var(--color-navy-900); font-variant-numeric: tabular-nums; }
+    .fc-dot { display: none; }
+    .fc-t a { display: flex; width: fit-content; min-height: 2.9rem; margin: 0.1rem auto 0; }
+    .fc-range { display: none; }
+
+    .q { scroll-margin-top: calc(9.4rem + env(safe-area-inset-top, 0px)); border-radius: 1.2rem; }
+    .q-b { gap: 0.75rem; min-height: 4rem; padding: 0.75rem 0.75rem 0.75rem 0.7rem; border-radius: 1.2rem; font-size: 1.08rem; line-height: 1.32; }
+    .q-n { width: 2.45rem; height: 2.45rem; font-size: 0.95rem; }
+    .pm { width: 2.2rem; height: 2.2rem; }
+    .q-in { padding: 0 1rem 0 1.05rem; }
+    .q-in p { font-size: 1.06rem; line-height: 1.58; }
+    .q-in > :last-child { margin-bottom: 1.1rem; }
+    .q-more { min-height: 3rem; white-space: normal; text-align: left; line-height: 1.25; padding-block: 0.4rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fx, .q, .ix, .pills, .pm, .q-n, .ix-cat, .ix-dot, .ix-chips a, :global(html.fq-js) .q-a, :global(html.fq-js) .q-in > *, .ix-more, .q-more, .pl { transition: none !important; }
+  }
+</style>

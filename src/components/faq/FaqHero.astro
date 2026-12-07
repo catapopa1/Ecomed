@@ -1,0 +1,117 @@
+---
+/**
+ * /intrebari-frecvente/ · 1 hero (PLAN_raspunsuri.md, Agent A): chip, H1, a short lead, the 4 categories as tiles
+ * (jump links to the list, each in its colour with its range in big type) and the call button. One full screen on
+ * desktop and on phones (2×2 tiles there).
+ * Entrance: Base `intro` sets html.intro before the first paint (no JS / reduced motion: nothing hidden); the chip,
+ * title and lead rise in, the tiles pop in one after another, then the button.
+ */
+import Section from '../Section.astro';
+import Button from '../ui/Button.astro';
+import Icon from '../ui/Icon.astro';
+import { FAQ, FAQ_CATS, faqIn, faqRange } from '../../data/faq';
+
+const tiles = FAQ_CATS.map((c) => ({ ...c, range: faqRange(c.id).split('–'), count: faqIn(c.id).length }));
+---
+<Section ground="light" seed={4040} class="fh" aria-labelledby="fq-h1">
+  <div class="fh-copy">
+    <p class="chip liquid"><Icon name="help" size="1rem" stroke={2} /> Clinica Ecomed · Oradea</p>
+    <h1 id="fq-h1">Întrebări <span class="accent">frecvente</span></h1>
+    <p class="lead">Răspunsuri scurte la cele {FAQ.length} de întrebări pe care ni le pun cel mai des pacienții: consultații, recuperare, terapii beauty și investigații.</p>
+    <ul class="tiles" role="list">
+      {tiles.map((c, i) => (
+        <li style={`--c:${c.colour};--t:${i}`}>
+          <a class="tile" href={`#${c.id}`}>
+            <span class="t-top">
+              <span class="t-ic"><Icon name={c.icon} size="1.35rem" stroke={1.9} /></span>
+              <span class="t-go" aria-hidden="true"><Icon name="arrow" size="1.05rem" stroke={2.2} /></span>
+            </span>
+            <span class="t-range">{c.range[0]}<i>–</i>{c.range[1]}</span>
+            <span class="t-name">{c.name}</span>
+            <span class="t-count">{c.count} întrebări</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <div class="fh-btns"><Button variant="call" size="lg" /></div>
+  </div>
+</Section>
+
+<style>
+  /* ── entrance (html.intro: Base, first paint) ── */
+  @keyframes fh-rise { from { opacity: 0; translate: 0 1.4rem; } }
+  @keyframes fh-focus { from { opacity: 0; filter: blur(12px); translate: 0 1.2rem; scale: 0.96; } }
+  @keyframes fh-pop { from { opacity: 0; translate: 0 2rem; scale: 0.92; } 70% { scale: 1.015; } }
+  :global(html.intro) .fh-copy > * { animation: fh-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: 950ms; }
+  :global(html.intro) .fh-copy > .chip { animation-delay: 450ms; }
+  :global(html.intro) .fh-copy > h1 { animation: fh-focus 1300ms cubic-bezier(0.22, 1, 0.36, 1) 550ms both; }
+  :global(html.intro) .fh-copy > .tiles { animation: none; }
+  :global(html.intro) .tiles > li { animation: fh-pop 900ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(1100ms + var(--t) * 120ms); }
+  :global(html.intro) .fh-copy > .fh-btns { animation-delay: 1650ms; }
+
+  :global(.fh.section) { min-height: 100vh; min-height: 100svh; display: grid; align-content: center; padding-top: 6.6rem; padding-bottom: 2.6rem; }
+  .fh-copy { display: flex; flex-direction: column; align-items: center; max-width: 72rem; margin: 0 auto; text-align: center; }
+  .chip { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0; padding: 0.5rem 1rem; border-radius: var(--radius-pill);
+    font-size: var(--text-small); font-weight: var(--font-weight-medium); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ctx-eyebrow); --lg-fill: rgb(255 255 255 / 0.5); }
+  .chip :global(svg) { color: var(--color-sky-ink); }
+  h1 { margin: 1.1rem 0 0; font-size: var(--text-display); line-height: 1.05; letter-spacing: var(--text-display--letter-spacing); font-weight: 700; color: var(--color-navy-900); }
+  .accent { color: var(--color-sky-ink); }
+  .lead { margin: 1.1rem 0 0; max-width: 40rem; font-size: var(--text-lead); line-height: var(--text-lead--line-height); color: var(--ctx-muted); text-wrap: balance; }
+
+  /* the 4 categories: glass tiles, a pool of the category's colour in the corner, the range in big type */
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.1rem; width: 100%; margin: 2.4rem 0 0; padding: 0; list-style: none; }
+  .tile {
+    position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; height: 100%;
+    padding: 1.15rem 1.25rem 1.3rem; border-radius: var(--radius-lg); text-align: left; text-decoration: none; color: var(--color-navy-900);
+    background: rgb(255 255 255 / 0.58);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, white), 0 1.4rem 2.6rem -1.6rem rgb(22 36 61 / 0.45);
+    transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 380ms cubic-bezier(0.22, 1, 0.36, 1), background-color 300ms ease;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  }
+  .tile::before { content: ''; position: absolute; z-index: -1; right: -28%; top: -38%; width: 85%; aspect-ratio: 1; border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 70%, transparent), transparent); transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .tile:active { transform: scale(0.97); }
+  .tile:focus-visible { outline: 3px solid var(--color-navy-900); outline-offset: 3px; }
+  .t-top { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+  .t-ic { display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border-radius: 50%; background: var(--c); color: var(--color-navy-900);
+    box-shadow: 0 0.6rem 1.2rem -0.6rem var(--c), inset 0 1px 0 rgb(255 255 255 / 0.6); }
+  .t-go { display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 50%; background: rgb(255 255 255 / 0.7); color: var(--color-navy-900);
+    box-shadow: inset 0 0 0 1px rgb(22 36 61 / 0.08); rotate: 90deg; transition: translate 380ms cubic-bezier(0.22, 1, 0.36, 1), background-color 300ms ease; }
+  .t-range { margin-top: 1.5rem; font-size: 3.3rem; line-height: 1; font-weight: 800; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+  .t-range i { font-style: normal; color: color-mix(in srgb, var(--c) 75%, var(--color-navy-900)); padding: 0 0.04em; }
+  .t-name { margin-top: 0.75rem; font-size: 1.22rem; line-height: 1.2; font-weight: 600; }
+  .t-count { margin-top: 0.3rem; font-size: 0.98rem; color: var(--color-navy); }
+  @media (hover: hover) and (pointer: fine) {
+    .tile:hover { transform: translateY(-4px); background: rgb(255 255 255 / 0.74);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 0 0 1.5px var(--c), 0 1.8rem 3rem -1.6rem rgb(22 36 61 / 0.5); }
+    .tile:hover::before { transform: scale(1.25); }
+    .tile:hover .t-go { translate: 0 0.2rem; background: var(--color-orange); }
+  }
+  .fh-btns { display: flex; justify-content: center; margin-top: 2.2rem; }
+
+  /* ── phones: one screen; the title on two lines, the tiles 2×2 and large, then the call button ── */
+  @media (max-width: 820px) {
+    :global(.fh.section) { padding-top: calc(5.6rem + env(safe-area-inset-top, 0px)); padding-bottom: calc(1.4rem + env(safe-area-inset-bottom, 0px)); }
+    .chip { display: none; }
+    h1 { margin-top: 0; font-size: min(3.1rem, 13vw); line-height: 1.02; }
+    h1 .accent { display: block; }
+    .lead { margin-top: 0.8rem; font-size: 1.06rem; line-height: 1.5; max-width: 22rem; }
+    .tiles { grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: 1.3rem; }
+    .tile { padding: 0.85rem 0.9rem 1rem; min-height: min(10.5rem, 21svh); border-radius: 1.35rem; }
+    .t-ic { width: 2.5rem; height: 2.5rem; }
+    .t-ic :global(svg) { width: 1.2rem; height: 1.2rem; }
+    .t-go { width: 2.1rem; height: 2.1rem; }
+    .t-range { margin-top: auto; padding-top: 0.7rem; font-size: min(2.35rem, 10vw); }
+    .t-name { margin-top: 0.4rem; font-size: 1.08rem; }
+    .t-count { display: none; }
+    .fh-btns { align-self: stretch; margin-top: 1.3rem; }
+    .fh-btns :global(.btn) { width: 100%; }
+  }
+  /* short phones: the lead steps aside so the tiles stay large */
+  @media (max-width: 820px) and (max-height: 720px) {
+    .lead { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tile, .tile::before, .t-go { transition: none; }
+  }
+</style>
