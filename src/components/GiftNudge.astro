@@ -46,25 +46,18 @@ const here = Astro.url.pathname.startsWith(GIFTS_HREF);
     addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
     addEventListener('scroll', () => set(false), { passive: true });
 
-    // Cata 7 Dec: desktop, the icon sits halfway between Contact and the call button (the links are centred, so the
-    // room on its left changes with the width); phones, the box centres on the screen, its arrow still on the icon
+    // phones: the box centres on the screen, its arrow still on the icon. (Desktop: the header's own layout puts the icon
+    // halfway between Contact and the call button, Header.astro)
     const box = hg.querySelector<HTMLElement>('.hg-box')!;
     const desk = matchMedia('(min-width: 821px)');
     const place = () => {
-      hg.style.translate = ''; box.style.removeProperty('--bx'); box.style.removeProperty('--ax');
+      box.style.removeProperty('--bx'); box.style.removeProperty('--ax');
+      if (desk.matches) return;
       const g = hg.getBoundingClientRect();
-      if (desk.matches) {
-        const last = [...document.querySelectorAll<HTMLElement>('.desk .items > .item')].pop();
-        const call = hg.parentElement?.querySelector<HTMLElement>('.call-desk');
-        if (!last || !call) return;
-        const shift = ((call.getBoundingClientRect().left - g.right) - (g.left - last.getBoundingClientRect().right)) / 2;
-        hg.style.translate = `${shift.toFixed(1)}px 0`;
-      } else {
-        const vw = document.documentElement.clientWidth, w = box.offsetWidth;
-        const left = (vw - w) / 2 - g.left;
-        box.style.setProperty('--bx', `${left.toFixed(1)}px`);
-        box.style.setProperty('--ax', `${(g.width / 2 - left).toFixed(1)}px`);
-      }
+      const vw = document.documentElement.clientWidth, w = box.offsetWidth;
+      const left = (vw - w) / 2 - g.left;
+      box.style.setProperty('--bx', `${left.toFixed(1)}px`);
+      box.style.setProperty('--ax', `${(g.width / 2 - left).toFixed(1)}px`);
     };
     place();
     document.fonts?.ready.then(place);

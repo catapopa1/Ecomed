@@ -48,7 +48,9 @@ html.intro .hero .copy > :nth-child(4) { --n: 3.4; }
 html.intro .hero .copy > :nth-child(5) { --n: 4.4; }
 
 /* Held while the motion code starts (Base.astro, Cata 7 Dec): <main> hidden so a first visit never shows the page and
-   then replays it; the home intro waits paused, so it plays whole once the page is released. Fades in on release */
+   then replays it. The intro animations do not exist until the release (not paused: Cata 7 Dec, on an iPhone the voucher
+   photo still showed, went and came again), so they all start from their first frame then; the header bar waits hidden */
 main { transition: opacity 280ms ease; }
 html.booting main { opacity: 0; }
-html.booting.intro main *, html.booting.intro .site-header .bar { animation-play-state: paused; }
+html.booting.intro main *, html.booting.intro .site-header .bar { animation: none !important; }
+html.booting.intro .site-header .bar { opacity: 0; }

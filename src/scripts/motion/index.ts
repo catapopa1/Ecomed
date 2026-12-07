@@ -36,7 +36,10 @@ export function build() {
   dispatchEvent(new Event('motion-ready'));   // the hero drawing waits for this (Hero.astro)
 }
 
-const boot = () => {
+const boot = async () => {
+  // the stage measures the page once: with the font in (a first visit drew the fallback font first), at most 1 s
+  void document.body.offsetHeight;
+  await Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 1000))]);
   build();
   // phones (popa): one swipe = the next section; card rows swipe sideways. Both watch the 820px query themselves.
   // with the stage on, its scenes are layers in one pinned screen: the stage hands over its own stops
