@@ -763,7 +763,7 @@ const groups = GROUPS.map((g) => ({ g, n: vouchersIn(g.id).length, img: groupFil
   /* the hours on the left, the gift icon on the right (Cata 7 Dec); out of season the hours stay alone, still on the left */
   .m-hrow { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; padding-inline: 0.3rem 0; }
   .m-hours span { white-space: nowrap; }
-  .m-hours { margin: 0; display: grid; gap: 0.15rem; text-align: center; font-size: min(1.15rem, 4vw); color: rgb(255 255 255 / 0.8); }
+  .m-hours { margin: 0; display: grid; justify-items: start; gap: 0.15rem; text-align: left; font-size: min(1.15rem, 4vw); color: rgb(255 255 255 / 0.8); }
   .m-hours b { font-weight: 600; color: var(--color-orange); }
 
   /* with the services open the bottom shrinks too, at the same pace, and grows back on close */

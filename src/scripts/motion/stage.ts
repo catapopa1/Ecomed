@@ -307,7 +307,7 @@ export function buildStage(root: ParentNode = document) {
       const k = avail / inner.offsetHeight;
       // phones: only a slight shrink (Cata 7 Dec: Contact read "zoomed out" on a real phone at 76%); more than that, the
       // content keeps its size and scrolls inside the layer (below), one swipe
-      if (k >= (innerWidth <= 820 ? 0.9 : 0.72)) { sec.style.height = `${vh}px`; gsap.set(inner, { scale: k, transformOrigin: '50% 50%' }); extra = 0; }
+      if (k >= (innerWidth <= 820 ? 0.84 : 0.72)) { sec.style.height = `${vh}px`; gsap.set(inner, { scale: k, transformOrigin: '50% 50%' }); extra = 0; }
     }
     if (i) stops.push(t);                      // the scene has fully arrived
     arrive[i] = t;
