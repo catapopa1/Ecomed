@@ -125,7 +125,7 @@ const groups = ['Investigații', 'Terapii'] as const;
             <article class:list={['ax-p', 'liquid', { on: k === 0 }]} id={`axp-${k}`} aria-labelledby={`axt-${k}`}>
               <div class="ax-head">
                 <p class="ax-eb">{a.group} · {pad(k + 1)} / {AUX.length}</p>
-                <h3>{a.name}</h3>
+                <h3 style={`--ch:${Math.max(...a.name.split(' ').map((w) => w.length))}`}>{a.name}</h3>
                 <p class="ax-line">{a.line}</p>
               </div>
               <div class="ax-art" aria-hidden="true">
@@ -372,9 +372,10 @@ const groups = ['Investigații', 'Terapii'] as const;
   .ax-on .ax-p { grid-area: p; opacity: 0; visibility: hidden; transform: translateY(1rem) scale(0.98);
     transition: opacity 300ms ease, transform 500ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 300ms; }
   .ax-on .ax-p.on { opacity: 1; visibility: visible; transform: none; transition: opacity 350ms ease 80ms, transform 550ms cubic-bezier(0.22, 1, 0.36, 1) 80ms, visibility 0s; }
-  .ax-head { grid-area: head; align-self: center; }
+  .ax-head { grid-area: head; align-self: center; container-type: inline-size; }
   .ax-eb { margin: 0; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ctx-eyebrow); }
-  .ax-p h3 { margin: 0.5rem 0 0; font-size: 3rem; line-height: 1.05; font-weight: 700; }
+  /* a long single word (Osteodensitometrie) shrinks to fit its column instead of running under the icon; --ch = its longest word */
+  .ax-p h3 { margin: 0.5rem 0 0; font-size: min(3rem, 100cqi / (var(--ch, 10) * 0.6)); line-height: 1.05; font-weight: 700; }
   .ax-line { margin: 0.55rem 0 0; font-size: 1.3rem; font-weight: 600; color: var(--color-orange-ink, #B86200); }
   /* the icon inside rings, like the drawings' rings; they turn slowly */
   .ax-art { grid-area: art; position: relative; width: 11rem; height: 11rem; display: grid; place-items: center; }
@@ -473,7 +474,7 @@ const groups = ['Investigații', 'Terapii'] as const;
     .ax-bi :global(svg) { width: 0.95rem; height: 0.95rem; }
     .ax-p { column-gap: 0.8rem; row-gap: 0.7rem; padding: 1rem 1.1rem; border-radius: 1.3rem; }
     .ax-eb { font-size: 0.68rem; }
-    .ax-p h3 { margin-top: 0.2rem; font-size: 1.35rem; }
+    .ax-p h3 { margin-top: 0.2rem; font-size: min(1.35rem, 100cqi / (var(--ch, 10) * 0.6)); }
     .ax-line { margin-top: 0.2rem; font-size: 0.86rem; }
     .ax-art { width: 4.4rem; height: 4.4rem; }
     .r1 { inset: 0.5rem; } .r2 { inset: 0.15rem; } .r3 { inset: -0.25rem; }

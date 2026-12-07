@@ -27,8 +27,8 @@ export const GROUP_COPY: Partial<Record<GroupId, GroupCopy>> = {
     galleryTitle: 'Alegeți pachetul potrivit',
     callTitle: 'Cumpărați voucherul simplu',
     callLead: 'Sunați-ne sau treceți pe la recepție. Vă ajutăm să alegeți pachetul potrivit, pentru dumneavoastră sau pentru cineva drag.',
-    seoTitle: 'Pachete anticelulitice și remodelare corporală Oradea | Vouchere Ecomed',
-    seoDescription: 'Vouchere Ecomed Oradea pentru corp: pachete anticelulitice pentru abdomen, fese și coapse, cu sau fără masaj, și remodelare abdominală. Prețuri și ședințe incluse.',
+    seoTitle: 'Pachete anticelulitice și remodelare Oradea | Vouchere',
+    seoDescription: 'Vouchere Ecomed Oradea pentru corp: pachete anticelulitice pentru abdomen, fese și coapse, cu sau fără masaj, și remodelare abdominală. Prețuri incluse.',
     mock: ['lead', 'callTitle', 'callLead'],   // MOCK: written by us, to confirm with Cata
   },
   fata: {
@@ -37,8 +37,8 @@ export const GROUP_COPY: Partial<Record<GroupId, GroupCopy>> = {
     galleryTitle: 'Alegeți tratamentul potrivit',
     callTitle: 'Cumpărați voucherul simplu',
     callLead: 'Sunați-ne sau treceți pe la recepție. Vă spunem ce tratament se potrivește tenului dumneavoastră sau al celui căruia îi faceți cadou.',
-    seoTitle: 'Tratamente faciale Oradea: cuperoză, lifting, cearcăne | Vouchere Ecomed',
-    seoDescription: 'Vouchere Ecomed Oradea pentru față: regenerare și revitalizare, cuperoză și rozacee, lifting pentru față și decolteu, terapie pentru cearcăne. Prețuri și ședințe incluse.',
+    seoTitle: 'Tratamente faciale Oradea: cuperoză, lifting | Vouchere',
+    seoDescription: 'Vouchere Ecomed Oradea pentru față: regenerare, cuperoză și rozacee, lifting pentru față și decolteu, terapie pentru cearcăne. Prețuri și ședințe incluse.',
     mock: ['lead', 'callTitle', 'callLead'],
   },
   piele: {
@@ -48,7 +48,7 @@ export const GROUP_COPY: Partial<Record<GroupId, GroupCopy>> = {
     callTitle: 'Programați un consult',
     callLead: 'Sunați-ne sau treceți pe la recepție. După consult vă spunem câte ședințe sunt necesare și cât costă voucherul.',
     seoTitle: 'Terapie laser, plăgi și cicatrici Oradea | Vouchere Ecomed',
-    seoDescription: 'Vouchere Ecomed Oradea pentru piele: terapie laser pentru acnee, cuperoză, herpes, cheloide și răni, plus îngrijirea plăgilor și cicatricilor post-operatorii și post-traumatice.',
+    seoDescription: 'Vouchere Ecomed Oradea pentru piele: terapie laser pentru acnee, cuperoză, herpes și cheloide, plus îngrijirea plăgilor și cicatricilor după operații.',
     mock: ['lead', 'callTitle', 'callLead'],
   },
   picioare: {
@@ -57,8 +57,8 @@ export const GROUP_COPY: Partial<Record<GroupId, GroupCopy>> = {
     galleryTitle: 'Alegeți terapia potrivită',
     callTitle: 'Cumpărați voucherul simplu',
     callLead: 'Sunați-ne sau treceți pe la recepție. Vă ajutăm să alegeți terapia potrivită, pentru dumneavoastră sau pentru cineva drag.',
-    seoTitle: 'Picioare grele, umflate, circulație venoasă Oradea | Vouchere Ecomed',
-    seoDescription: 'Vouchere Ecomed Oradea pentru picioare grele sau umflate: circulație venoasă, tratamente combinate, picioare sau mâini umflate. Deep Oscillation și drenaj limfatic. Prețuri pe ședință.',
+    seoTitle: 'Picioare grele și umflate Oradea | Vouchere Ecomed',
+    seoDescription: 'Vouchere Ecomed Oradea pentru picioare grele sau umflate și circulație venoasă: Deep Oscillation și drenaj limfatic, tratamente combinate. Prețuri pe ședință.',
     mock: ['lead', 'callTitle', 'callLead'],
   },
   durere: {
@@ -67,8 +67,8 @@ export const GROUP_COPY: Partial<Record<GroupId, GroupCopy>> = {
     galleryTitle: 'Alegeți terapia potrivită',
     callTitle: 'Cumpărați voucherul simplu',
     callLead: 'Sunați-ne sau treceți pe la recepție. Vă spunem ce terapie se potrivește durerii dumneavoastră.',
-    seoTitle: 'Durere de călcâi, articulații și coloană Oradea | Vouchere Ecomed',
-    seoDescription: 'Vouchere Ecomed Oradea pentru durere: pinteni calcaneeni și fasciită plantară, dureri articulare și de coloană, luxații și traumatisme. Shock Wave, laser, fiziokinetoterapie.',
+    seoTitle: 'Durere de călcâi, articulații, coloană Oradea | Vouchere',
+    seoDescription: 'Vouchere Ecomed Oradea pentru durere: pinteni calcaneeni, fasciită plantară, dureri articulare și de coloană, traumatisme. Shock Wave, laser, kinetoterapie.',
     mock: ['lead', 'callTitle', 'callLead'],
   },
   recuperare: {
@@ -77,7 +77,7 @@ export const GROUP_COPY: Partial<Record<GroupId, GroupCopy>> = {
     galleryTitle: 'Alegeți recuperarea potrivită',
     callTitle: 'Cumpărați voucherul simplu',
     callLead: 'Sunați-ne sau treceți pe la recepție. Vă ajutăm să alegeți recuperarea potrivită, pentru dumneavoastră sau pentru cineva drag.',
-    seoTitle: 'Recuperare după operație, rupturi, pareză facială Oradea | Vouchere Ecomed',
+    seoTitle: 'Recuperare după operație și rupturi Oradea | Vouchere',
     seoDescription: 'Vouchere Ecomed Oradea pentru recuperare: după operație, rupturi de tendon și fibră musculară, nevralgie și pareză facială. Prețuri pe ședință sau pe pachet.',
     mock: ['lead', 'callTitle', 'callLead'],
   },

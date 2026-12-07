@@ -293,7 +293,7 @@ export const terms: LegalDoc = {
   title: 'Termeni și condiții',
   metaTitle: 'Termeni și condiții | Clinica Ecomed',
   metaDescription:
-    'Condițiile de folosire a site-ului Clinicii Ecomed: informațiile medicale, voucherele (valabilitate, cumpărare, prețuri), drepturile de autor și protecția consumatorilor.',
+    'Condițiile de folosire a site-ului Clinicii Ecomed: informațiile medicale, voucherele (valabilitate, cumpărare, prețuri), drepturile de autor, consumatorii.',
   updated: UPDATED,
   updatedISO: UPDATED_ISO,
   intro:

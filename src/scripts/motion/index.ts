@@ -49,3 +49,17 @@ else boot();
 // crossing the phone width rebuilds (a media query fires reliably, also for DevTools' device toolbar, where a resize event may not)
 window.matchMedia('(max-width: 820px)').addEventListener('change', build);
 window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', build);
+
+// desktop: the stage measures the screen once (stops, fit-scale, recommendation lines), so a window that changes size
+// (a resize, DevTools docked at the bottom) rebuilds it once the resizing stops. Phones never: there the URL bar
+// changes the height while scrolling (the media query above covers rotating across 820px)
+let seen = `${innerWidth}x${innerHeight}`, resizeT = 0;
+addEventListener('resize', () => {
+  clearTimeout(resizeT);
+  resizeT = window.setTimeout(() => {
+    const now = `${innerWidth}x${innerHeight}`;
+    if (now === seen) return;
+    seen = now;
+    if (innerWidth > 820 && document.querySelector('[data-stage]')) build();
+  }, 300);
+}, { passive: true });
