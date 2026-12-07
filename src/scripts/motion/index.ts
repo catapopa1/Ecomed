@@ -46,6 +46,6 @@ const boot = () => {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
 else boot();
 
-let w = innerWidth;
-addEventListener('resize', () => { if ((w > 820) !== (innerWidth > 820)) { w = innerWidth; build(); } });
+// crossing the phone width rebuilds (a media query fires reliably, also for DevTools' device toolbar, where a resize event may not)
+window.matchMedia('(max-width: 820px)').addEventListener('change', build);
 window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', build);

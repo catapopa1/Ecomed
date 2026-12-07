@@ -1,0 +1,230 @@
+---
+/**
+ * „De ce ne aleg pacienții” (6 Dec 2026): the owner's 7 points (src/data/why.ts) as one stage scene.
+ * Used on Home, Despre noi and Medicină de familie; the page wraps it in its own `.scene` with a `data-tx`.
+ *  desktop: a centred head (eyebrow + big title, as on the service pages) and 7 liquid glass tiles, 4 + 3 with the
+ *           second row centred; each tile: the icon in a disc, its number, the title and one line
+ *  phones:  a list of 7 outlined rows (icon disc + title and line left-aligned beside it), in one screen; on short phones (≤ 740 tall) the
+ *           lines step out and the titles stay
+ * Props: `ground` (light / navy / peach / orange; text colours follow the ground's --ctx-* variables), `seed`,
+ * `eyebrow`, `title` (default whyTitle), `hid` (id of the h2, unique on the page). The default slot goes under the
+ * tiles, centred (Despre noi puts the call + Contact buttons there).
+ * Motion: inside a stage the tiles come in one after another once the scene is `settled` (stage.ts), the icons
+ * scaling in, and leave as the scene unsettles; the selectors are :global(.stage-on > .scene…) so this works on any
+ * page's stage. No JS / reduced motion (no `.stage-on`): everything visible.
+ */
+import Section from '../Section.astro';
+import Icon from './Icon.astro';
+import { why, whyTitle } from '../../data/why';
+
+interface Props {
+  ground?: 'light' | 'navy' | 'orange' | 'peach';
+  seed?: number;
+  eyebrow?: string;
+  title?: string;
+  hid?: string;
+  class?: string;
+}
+const { ground = 'orange', seed, eyebrow = 'Clinica Ecomed', title = whyTitle, hid = 'h-why', class: cls } = Astro.props;
+const pad = (n: number) => String(n).padStart(2, '0');
+/* one colour per point: sky and orange tones in turn (brand; no mauve outside the gradients) */
+const C = ['#7FB8E8', '#FFB547', '#5E93D6', '#FF9C7E', '#9CC8F0', '#F5A02A', '#A9CBEE'];
+const actions = Astro.slots.has('default');
+---
+<Section ground={ground} seed={seed} class:list={['wy-sec', cls]} aria-labelledby={hid} data-why>
+  <header class="sh"><p class="eb">{eyebrow}</p><h2 id={hid}>{title}</h2></header>
+  <ol class="wy" role="list" data-why-list>
+    {why.map((w, k) => (
+      <li class:list={['wy-t liquid', { on: k === 0 }]} id={`${hid}-p${k + 1}`} data-in style={`--i:${k};--c:${C[k % C.length]}`}>
+        <span class="wy-n" aria-hidden="true">{pad(k + 1)}</span>
+        <span class="wy-ic" aria-hidden="true"><Icon name={w.icon} size="1.8rem" stroke={1.8} /></span>
+        <div class="wy-tx"><h3>{w.t}</h3><p>{w.d}</p></div>
+      </li>
+    ))}
+  </ol>
+  <!-- phones (with JS): the picker under the big card; a tile shows its point, the current tile's line fills while it plays -->
+  <div class="wy-pick" role="tablist" aria-label={title} data-in style={`--i:2`}>
+    {why.map((w, k) => (
+      <button type="button" role="tab" class="wy-tab" aria-selected={k === 0 ? 'true' : 'false'} aria-controls={`${hid}-p${k + 1}`} aria-label={w.t} style={`--c:${C[k % C.length]}`}>
+        <Icon name={w.icon} size="1.35rem" stroke={1.8} /><span>{pad(k + 1)}</span>
+      </button>
+    ))}
+  </div>
+  {actions && <div class="wy-act" data-in style={`--i:${why.length}`}><slot /></div>}
+</Section>
+
+<script>
+  /* phones: one big card at a time; the tiles pick it, a swipe on the card turns it, and it moves on by itself
+     (7 s a point) while its scene is on screen and the card is not held. Desktop: the CSS tiles, nothing runs. */
+  const phone = matchMedia('(max-width: 820px)');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll<HTMLElement>('[data-why]').forEach((sec) => {
+    sec.classList.add('wy-js');
+    const list = sec.querySelector<HTMLElement>('[data-why-list]')!;
+    const items = [...list.children] as HTMLElement[];
+    const tabs = [...sec.querySelectorAll<HTMLButtonElement>('.wy-tab')];
+    const scene = sec.closest<HTMLElement>('.scene');
+    let on = 0, held = false, inView = false;
+    const show = (n: number) => {
+      on = (n + items.length) % items.length;
+      items.forEach((li, i) => li.classList.toggle('on', i === on));
+      tabs.forEach((b, i) => { b.setAttribute('aria-selected', String(i === on)); b.classList.remove('run'); });
+      void tabs[on].offsetWidth;   // restart the line's fill
+      tabs[on].classList.add('run');
+    };
+    const play = () => {
+      const shown = sec.closest('.stage-on') ? !!scene?.classList.contains('settled') : inView;
+      sec.classList.toggle('playing', phone.matches && !still && shown && !held && !document.hidden);
+    };
+    new IntersectionObserver(([e]) => { inView = e.isIntersecting; play(); }, { threshold: 0.5 }).observe(list);
+    if (scene) new MutationObserver(play).observe(scene, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('visibilitychange', play);
+    phone.addEventListener('change', play);
+    tabs.forEach((b, i) => {
+      b.addEventListener('click', () => show(i));
+      b.addEventListener('animationend', () => { if (b.classList.contains('run')) show(on + 1); });
+    });
+    // the card: a sideways swipe turns it, a hold pauses it
+    let x0 = 0, y0 = 0;
+    list.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; held = true; play(); });
+    const up = (e: PointerEvent) => {
+      if (!held) return;
+      held = false;
+      const dx = e.clientX - x0, dy = e.clientY - y0;
+      if (phone.matches && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) show(dx < 0 ? on + 1 : on - 1);
+      play();
+    };
+    list.addEventListener('pointerup', up);
+    list.addEventListener('pointercancel', () => { held = false; play(); });
+    list.addEventListener('pointerleave', () => { if (held) { held = false; play(); } });
+    show(0);
+    play();
+  });
+</script>
+
+<style>
+  /* ═══ entrances and exits (any page's stage) ═══ */
+  [data-in] { transition: opacity 700ms ease var(--dl), translate 900ms cubic-bezier(0.22, 1, 0.36, 1) var(--dl), filter 700ms ease var(--dl);
+    --dl: calc(120ms + var(--i, 0) * 95ms); }
+  :global(.stage-on > .scene:not(.settled)) [data-in] { opacity: 0; translate: 0 2.2rem; filter: blur(8px); --dl: 0ms; transition-duration: 320ms; }
+  /* the icon pops in a beat after its tile, with a small turn */
+  .wy-ic { transition: scale 750ms cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--dl) + 200ms), rotate 750ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--dl) + 200ms), opacity 400ms ease calc(var(--dl) + 200ms); }
+  :global(.stage-on > .scene:not(.settled)) .wy-ic { scale: 0.3; rotate: -30deg; opacity: 0; transition-duration: 250ms; transition-delay: 0ms; }
+
+  /* ═══ head: as on the service pages ═══ */
+  .sh { max-width: 50rem; margin: 0 auto; text-align: center; }
+  .eb { margin: 0 0 0.55rem; font-size: var(--text-eyebrow); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ctx-eyebrow); }
+  .sh h2 { margin: 0; font-size: var(--text-h1); line-height: var(--text-h1--line-height); letter-spacing: var(--text-h1--letter-spacing); font-weight: 700; text-wrap: balance; }
+
+  /* ═══ the tiles: 4 + 3, the second row centred ═══ */
+  .wy { --gap: 1.2rem; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap); max-width: var(--container-page); margin: 2.2rem auto 0; padding: 0; list-style: none; }
+  .wy-t { position: relative; flex: 0 0 calc((100% - 3 * var(--gap)) / 4); box-sizing: border-box; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; gap: 0.8rem; padding: 1.45rem 1.3rem 1.6rem; border-radius: 1.6rem; text-align: center;
+    --lg-fill: color-mix(in srgb, var(--c) 16%, rgb(255 255 255 / 0.42));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 0 0 1.5px color-mix(in srgb, var(--c) 55%, transparent),
+      0 1.4rem 2.8rem -1.6rem color-mix(in srgb, var(--c) 70%, var(--color-navy-900)); }
+  /* a soft pool of the tile's colour in the corner */
+  .wy-t::after { content: ''; position: absolute; right: -3.5rem; bottom: -3.5rem; width: 10rem; height: 10rem; border-radius: 50%; pointer-events: none; z-index: -1;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 42%, transparent), transparent); }
+  .wy-n { position: absolute; top: 1.05rem; left: 1.25rem; font-size: 0.92rem; font-weight: 700; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; color: var(--ctx-eyebrow); }
+  .wy-ic { flex: none; display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 50%; background: var(--c); color: var(--color-navy-900);
+    box-shadow: 0 0.9rem 1.8rem -0.8rem var(--c), inset 0 1px 0 rgb(255 255 255 / 0.65);
+    outline: 1.5px dashed color-mix(in srgb, var(--c) 65%, transparent); outline-offset: 0.4rem; }
+  .wy-tx { display: flex; flex-direction: column; align-items: center; }
+  .wy-t h3 { margin: 0; font-size: 1.3rem; line-height: 1.25; font-weight: 600; text-wrap: balance; }
+  .wy-t p { margin: 0.45rem 0 0; font-size: 1.04rem; line-height: 1.45; color: var(--ctx-muted); text-wrap: balance; }
+  .wy-act { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; margin-top: 1.8rem; }
+
+  /* grounds: smoky glass on navy; on orange the discs turn navy with the icon in the point's colour */
+  :global(.ground-navy) .wy-t { --lg-fill: color-mix(in srgb, var(--c) 18%, rgb(255 255 255 / 0.05));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 1px color-mix(in srgb, var(--c) 50%, transparent), 0 1.4rem 2.8rem -1.6rem rgb(0 0 0 / 0.6); }
+  :global(.ground-orange) .wy-t { --lg-fill: rgb(255 255 255 / 0.4); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 0 0 1.5px rgb(255 255 255 / 0.55), 0 1.4rem 2.8rem -1.6rem rgb(140 70 0 / 0.55); }
+  :global(.ground-orange) .wy-t::after { display: none; }   /* sky over orange turns grey */
+  :global(.ground-orange) .wy-ic { background: var(--color-navy-900); color: var(--c); outline-color: rgb(22 36 61 / 0.35); box-shadow: 0 0.9rem 1.8rem -0.8rem rgb(22 36 61 / 0.7); }
+
+  /* ═══ phones: 7 rows, the disc beside the words; one screen ═══ */
+  @media (max-width: 820px) {
+    :global(.wy-sec.section) { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box;
+      padding-top: calc(5.4rem + env(safe-area-inset-top, 0px)); padding-bottom: calc(1.6rem + env(safe-area-inset-bottom, 0px)); }
+    .eb { font-size: 0.76rem; margin-bottom: 0.4rem; }
+    .sh h2 { font-size: min(1.85rem, 7.4vw); line-height: 1.15; }
+    .wy { --gap: 0.42rem; flex-direction: column; flex-wrap: nowrap; max-width: 30rem; margin-top: 1rem; }
+    .wy-t { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 0.7rem; padding: 0.6rem 0.75rem 0.6rem 0.55rem; border-radius: 1.1rem; text-align: left; overflow: visible; }
+    /* each row in a light outlined box (Cata 6 Dec), no blur (beats the stage's glass overlay in motion.css) */
+    :global(.section) .wy > li.wy-t.liquid { background: rgb(255 255 255 / 0.2); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.55), 0 0.7rem 1.4rem -1rem rgb(140 70 0 / 0.45); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    :global(.section.ground-navy) .wy > li.wy-t.liquid { background: rgb(255 255 255 / 0.06); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18); }
+    .wy-t::after, .wy-n { display: none; }
+    .wy-ic { width: 2.6rem; height: 2.6rem; margin: 0.25rem; outline-offset: 0.2rem; }
+    .wy-ic :global(svg) { width: 1.3rem; height: 1.3rem; }
+    .wy-tx { align-items: flex-start; }   /* left-aligned beside the disc, a step bigger (Cata 6 Dec) */
+    .wy-t h3 { font-size: 1.13rem; line-height: 1.15; text-wrap: normal; }
+    .wy-t p { margin-top: 0.1rem; font-size: 0.94rem; line-height: 1.26; text-wrap: normal; }
+    .wy-act { flex-wrap: nowrap; gap: 0.5rem; margin-top: 1.15rem; }
+    .wy-act :global(.btn) { flex: 1 1 auto; justify-content: center; }
+  }
+  .wy-pick { display: none; }
+
+  /* ═══ phones with JS (Cata 6 Dec: "fully rearrange"): one big card, the 7 tiles under it ═══ */
+  @media (max-width: 820px) {
+    :global(.wy-sec.wy-js) .wy { display: grid; max-width: 30rem; margin-top: 1.3rem; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+    /* the cards share one cell: the box is as tall as the longest, so nothing jumps */
+    :global(.wy-sec.wy-js) .wy > li.wy-t { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0;
+      padding: 1.7rem 1.5rem 1.9rem; border-radius: 1.8rem; text-align: left; overflow: hidden;
+      opacity: 0; visibility: hidden; translate: 1.2rem 0; filter: none;
+      transition: opacity 350ms ease, translate 500ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 350ms; }
+    :global(.wy-sec.wy-js) .wy > li.wy-t.on { opacity: 1; visibility: visible; translate: 0 0; transition: opacity 450ms ease 120ms, translate 600ms cubic-bezier(0.22, 1, 0.36, 1) 120ms, visibility 0s; }
+    /* the stage's entrance still applies to the card that is showing */
+    :global(.stage-on > .scene:not(.settled)) :global(.wy-sec.wy-js) .wy > li.wy-t.on { opacity: 0; translate: 0 2.2rem; transition-duration: 320ms; transition-delay: 0ms; }
+    :global(.section.wy-js) .wy > li.wy-t.liquid { background: rgb(255 255 255 / 0.3); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.65), 0 1.4rem 2.6rem -1.4rem rgb(140 70 0 / 0.55); }
+    :global(.section.ground-navy.wy-js) .wy > li.wy-t.liquid { background: color-mix(in srgb, var(--c) 16%, rgb(255 255 255 / 0.06)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 50%, transparent), 0 1.4rem 2.6rem -1.4rem rgb(0 0 0 / 0.6); }
+    /* the big number top right, the disc, the title and the line */
+    /* the number level with the disc and as tall as it (Cata 7 Dec): the box is the disc's height at the disc's y, the digits fill it */
+    :global(.wy-sec.wy-js) .wy-n { display: flex; align-items: center; top: 2rem; height: 4.4rem; left: auto; right: -1.1rem; font-size: 6.1rem; line-height: 1; letter-spacing: -0.03em; color: rgb(255 255 255 / 0.85);
+      /* it runs out through the card's side and fades as it goes, like the footer's name at the bottom (Cata 7 Dec) */
+      -webkit-mask-image: linear-gradient(90deg, #000 30%, transparent 92%); mask-image: linear-gradient(90deg, #000 30%, transparent 92%); }
+    :global(.ground-navy.wy-js) .wy-n { color: rgb(255 255 255 / 0.16); }
+    :global(.wy-sec.wy-js) .wy-ic { width: 4.4rem; height: 4.4rem; margin: 0.3rem 0 1.15rem 0.3rem; outline-offset: 0.3rem; }
+    :global(.wy-sec.wy-js) .wy-ic :global(svg) { width: 2.1rem; height: 2.1rem; }
+    /* the title and the line centred (Cata 7 Dec) */
+    :global(.wy-sec.wy-js) .wy-tx { align-items: center; align-self: stretch; text-align: center; margin: auto 0; padding-top: 0.6rem; }   /* lower: centred in the room under the disc */
+    :global(.wy-sec.wy-js) .wy-t h3 { font-size: 1.7rem; line-height: 1.15; text-wrap: balance; }
+    :global(.wy-sec.wy-js) .wy-t p { display: block; margin-top: 0.6rem; font-size: 1.18rem; line-height: 1.45; text-wrap: balance; }
+
+    /* the picker: 4 + 3 tiles, the second row centred */
+    :global(.wy-sec.wy-js) .wy-pick { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.55rem; max-width: 30rem; margin: 1rem auto 0; width: 100%; }
+    .wy-tab { position: relative; flex: 0 0 calc((100% - 3 * 0.55rem) / 4); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem;
+      height: 4.5rem; padding: 0; border: 0; border-radius: 1.1rem; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent;
+      background: rgb(255 255 255 / 0.28); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.5); color: var(--color-navy-900);
+      font: inherit; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; font-variant-numeric: tabular-nums;
+      transition: background-color 300ms ease, color 300ms ease, transform 300ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 300ms ease; }
+    .wy-tab:active { transform: scale(0.95); }
+    .wy-tab:focus-visible { outline: 2px solid var(--color-navy-900); outline-offset: 3px; }
+    .wy-tab[aria-selected='true'] { background: var(--color-navy-900); color: var(--c); box-shadow: 0 0.8rem 1.4rem -0.8rem rgb(22 36 61 / 0.8); transform: translateY(-2px); }
+    .wy-tab[aria-selected='true'] span { color: white; }
+    /* the current tile's line fills while it plays; at the end the next point comes */
+    .wy-tab::after { content: ''; position: absolute; left: 0.7rem; right: 0.7rem; bottom: 0.4rem; height: 3px; border-radius: 3px; background: var(--c);
+      transform: scaleX(0); transform-origin: 0 50%; opacity: 0; }
+    .wy-tab.run::after { opacity: 1; animation: wy-run 7s linear forwards; animation-play-state: paused; }
+    :global(.wy-sec.playing) .wy-tab.run::after { animation-play-state: running; }
+    @keyframes wy-run { to { transform: scaleX(1); } }
+    :global(.ground-navy) .wy-tab { background: rgb(255 255 255 / 0.07); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16); color: rgb(255 255 255 / 0.85); }
+    :global(.ground-navy) .wy-tab[aria-selected='true'] { background: var(--c); color: var(--color-navy-900); }
+    :global(.ground-navy) .wy-tab[aria-selected='true'] span { color: var(--color-navy-900); }
+    :global(.ground-navy) .wy-tab::after { background: var(--color-navy-900); }
+  }
+
+  /* phones up to 900 tall: the same top and bottom as home's scenes there */
+  @media (max-width: 820px) and (max-height: 900px) {
+    :global(.wy-sec.section) { padding-top: calc(4.9rem + env(safe-area-inset-top, 0px)); padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+  }
+  /* short phones (667–740 tall): the titles alone */
+  @media (max-width: 820px) and (max-height: 740px) {
+    .wy { --gap: 0.5rem; margin-top: 1.1rem; }
+    .wy-t p { display: none; }
+    .wy-t h3 { font-size: 1.12rem; }
+    .wy-ic { width: 2.4rem; height: 2.4rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-in], .wy-ic { transition: none; }
+  }
+</style>

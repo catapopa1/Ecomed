@@ -167,19 +167,35 @@ function recLines(tl: gsap.core.Timeline, scene: HTMLElement, box: HTMLElement, 
   const W = sr.width, H = sr.height;
   const k = cr.width / cards[0].offsetWidth || 1;        // the section's fit-scale: card moves are in its own units
   const home: Pt = [cr.left - sr.left + cr.width / 2, cr.top - sr.top + cr.height / 2];
-  const L0: Pt = [home[0] - cr.width / 2 - 6, home[1]], R0: Pt = [home[0] + cr.width / 2 + 6, home[1]];
-  // one curve per side per card: leaves the card level, bends once, exits past the edge or the bottom
-  const curve = (start: Pt, dir: 1 | -1, r: () => number): Curve => {
-    const room = dir > 0 ? W - start[0] : start[0];
+  const hw = cr.width / 2 + 6;                            // from the card's centre to just past its edge
+  // one curve per side per card, from the card's CENTRE (the card rides it: Cata 6 Dec "the cards actually come
+  // and go on the line"): leaves the card level, bends once, exits past the edge or the bottom
+  const curve = (dir: 1 | -1, r: () => number): Curve => {
+    const start = home, edge = home[0] + dir * hw;
+    const room = dir > 0 ? W - edge : edge;
     const side = room > 120 && r() < 0.5;               // off the side, else off the bottom
     const end: Pt = side
       ? [dir > 0 ? W + 80 : -80, start[1] + H * (0.05 + r() * 0.3)]
-      : [start[0] + dir * Math.max(60, room * (0.25 + r() * 0.6)), H + 80];
-    const c1: Pt = [start[0] + dir * Math.min(room * 0.8, 70 + r() * 170), start[1] + (r() - 0.5) * 50];
+      : [edge + dir * Math.max(60, room * (0.25 + r() * 0.6)), H + 80];
+    const c1: Pt = [edge + dir * Math.min(room * 0.8, 70 + r() * 170), start[1] + (r() - 0.5) * 50];
     const c2: Pt = side ? [end[0] - dir * (140 + r() * 200), end[1] - (r() - 0.3) * 160] : [end[0] + dir * (r() - 0.5) * 220, end[1] - (150 + r() * 220)];
     return [start, c1, c2, end];
   };
-  const curves = cards.map((_, n) => { const r = rnd(9173 + n * 101); return { L: curve(L0, -1, r), R: curve(R0, 1, r) }; });
+  /** arc-length table: the point at a fraction f of the curve's length (what pathLength="1" dashes count in) */
+  const table = (c: Curve) => {
+    const N = 240, pts: Pt[] = [], acc = [0];
+    for (let i = 0; i <= N; i++) pts.push(bez(c, i / N));
+    for (let i = 1; i <= N; i++) acc.push(acc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const len = acc[N];
+    const at = (f: number): Pt => {
+      const goal = Math.min(1, Math.max(0, f)) * len; let i = 1; while (i < N && acc[i] < goal) i++;
+      const s = (goal - acc[i - 1]) / (acc[i] - acc[i - 1] || 1);
+      return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * s, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * s];
+    };
+    let e = 0; while (e < N && Math.abs(pts[e][0] - home[0]) < hw) e++;   // where the line comes out from under the card
+    return { len, at, e: acc[e] / len };
+  };
+  const curves = cards.map((_, n) => { const r = rnd(9173 + n * 101); const L = curve(-1, r), R = curve(1, r); return { L, R, l: table(L), r: table(R) }; });
   // the drawing layer covers the scene; each card has its pair of paths, in its colour
   const svg = document.createElementNS(SVGNS, 'svg');
   svg.setAttribute('class', 'rec-lines'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('aria-hidden', 'true');
@@ -190,26 +206,50 @@ function recLines(tl: gsap.core.Timeline, scene: HTMLElement, box: HTMLElement, 
       const p = document.createElementNS(SVGNS, 'path');
       p.setAttribute('d', d(curves[n][side])); p.setAttribute('pathLength', '1'); p.setAttribute('stroke', col); p.style.color = col;
       svg.append(p);
-      gsap.set(p, { strokeDasharray: '1 1', strokeDashoffset: n ? 1 : 0 });   // only the first card's lines show at the start
       return p;
     });
   });
   scene.append(svg);
-  // where a card is while it rides a line: u=0 at home, u=1 its centre at the line's far end (shrunk, faded)
-  const place = (c: HTMLElement, cv: Curve, u: number, out: boolean) => {
-    const [px, py] = bez(cv, u), off = 1 - u;
-    const x = px + (home[0] - cv[0][0]) * off - home[0], y = py + (home[1] - cv[0][1]) * off - home[1];
-    gsap.set(c, { x: x / k, y: y / k, scale: 1 - 0.82 * Math.min(1, u * 1.15), rotate: (out ? -1 : 1) * u * 8, opacity: u > 0.9 ? Math.max(0, (1 - u) / 0.1) : 1 });
+  /** show only [a, b] of a line (fractions of its length) */
+  const win = (p: SVGPathElement, a: number, b: number) => {
+    if (b - a < 0.002) { p.style.strokeDasharray = '0 2'; return; }
+    p.style.strokeDasharray = `0 ${a.toFixed(4)} ${(b - a).toFixed(4)} 2`; p.style.strokeDashoffset = '0';
   };
-  const t0 = getT(), STEP = 1.3, LEAVE = 0.55, COME_AT = 0.3, COME = 0.65;
-  const easeIn = gsap.parseEase('power2.in'), easeOut = gsap.parseEase('power2.out');
-  // the cards follow the timeline's own time (works the same forwards, backwards and after a refresh)
+  const SHRINK = 0.7;                                    // a card is this much smaller at the line's far end
+  const sc = (f: number) => 1 - SHRINK * Math.min(1, f * 1.1);
+  /** a card riding a line: its centre on the line at fraction f; returns how far along the line its body reaches */
+  const place = (c: HTMLElement, tb: ReturnType<typeof table>, f: number, out: boolean) => {
+    const [px, py] = tb.at(f), s = sc(f);
+    gsap.set(c, { x: (px - home[0]) / k, y: (py - home[1]) / k, scale: s, rotate: (out ? -1 : 1) * f * 6, opacity: f > 0.9 ? Math.max(0, (1 - f) / 0.1) : 1 });
+    return (hw * s) / tb.len;                            // half the card, as a fraction of the line
+  };
+  const t0 = getT(), STEP = 1.3, LEAVE = 0.75, COME_AT = 0.2, COME = 0.8, GROW_AT = 1.0, GROW = 0.3;
+  const easeIn = gsap.parseEase('power1.in'), easeOut = gsap.parseEase('power2.out'), easeGrow = gsap.parseEase('sine.out');
+  // cards and lines follow the timeline's own time (works the same forwards, backwards and after a refresh):
+  // a leaving card rides its left line out and eats it; the next one rides in on the right line and eats that;
+  // then the new card grows its own pair from its edges
   const apply = (T: number) => cards.forEach((c, n) => {
-    const comeA = t0 + (n - 1) * STEP + COME_AT, leaveA = t0 + n * STEP;
-    if (n && T < comeA) { gsap.set(c, { opacity: 0 }); return; }
-    if (n && T < comeA + COME) { place(c, curves[n - 1].R, 1 - easeOut((T - comeA) / COME), false); return; }
-    if (n < cards.length - 1 && T > leaveA) { place(c, curves[n].L, Math.min(1, easeIn((T - leaveA) / LEAVE)), true); return; }
-    place(c, curves[n].L, 0, true);
+    const comeA = t0 + (n - 1) * STEP + COME_AT, leaveA = t0 + n * STEP, growA = t0 + (n - 1) * STEP + GROW_AT;
+    const [pl, pr] = paths[n], { l, r } = curves[n], last = n === cards.length - 1;
+    // the card
+    let lFrom = l.e;
+    if (n && T < comeA) gsap.set(c, { opacity: 0 });
+    else if (n && T < comeA + COME) place(c, curves[n - 1].r, 1 - easeOut((T - comeA) / COME), false);
+    else if (!last && T > leaveA) { const f = Math.min(1, easeIn((T - leaveA) / LEAVE)); lFrom = Math.max(l.e, f + place(c, l, f, true)); }
+    else place(c, l, 0, true);
+    // its own lines: hidden until it has arrived, then they grow out of its edges
+    const g = !n ? 1 : T < growA ? 0 : Math.min(1, easeGrow((T - growA) / GROW));
+    win(pl, lFrom, l.e + (1 - l.e) * g);
+    // the right line is the next card's way in: eaten from its far end as that card comes
+    let rTo = r.e + (1 - r.e) * g;
+    if (!last) {
+      const nA = t0 + n * STEP + COME_AT;
+      if (T >= nA) {
+        const f = T < nA + COME ? 1 - easeOut((T - nA) / COME) : 0;
+        rTo = Math.min(rTo, f - (hw * sc(f)) / r.len);
+      }
+    }
+    win(pr, r.e, rTo);
   });
   recApply = apply;
   apply(-1);
@@ -217,12 +257,9 @@ function recLines(tl: gsap.core.Timeline, scene: HTMLElement, box: HTMLElement, 
   recSpan = [idx, t, 0];
   cards.forEach((_, n) => {
     if (!n) return;
-    const [pl, pr] = paths[n - 1], [nl, nr] = paths[n];
-    tl.to(pl, { strokeDashoffset: -1, duration: 0.4, ease: 'power1.in' }, t + 0.25)          // the left line follows the card out
-      .to(pr, { strokeDashoffset: 1, duration: 0.55, ease: 'power2.out' }, t + COME_AT)        // the arriving card rolls the right line up
-      .to(wash[n - 1], { opacity: 0, duration: 0.6 }, t + 0.25)
+    tl.to(wash[n - 1], { opacity: 0, duration: 0.6 }, t + 0.25)
       .fromTo(wash[n], { opacity: 0 }, { opacity: 1, duration: 0.6, immediateRender: false }, t + 0.25)
-      .fromTo([nl, nr], { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.45, ease: 'sine.out', immediateRender: false }, t + 0.85);
+      .set({}, {}, t + STEP);                            // keeps the timeline as long as the steps
     t += STEP;
     stops.push(t);
   });
@@ -430,7 +467,11 @@ export function killStage() {
   if (jump) document.removeEventListener('click', jump); jump = null;
   document.querySelectorAll('.rec-lines').forEach((x) => x.remove());
   st?.kill(); st = null;
+  recApply = null;   // the revert below must not place the cards again
   tlMade?.revert(); tlMade = null;
+  // the recommendations' cards are placed with gsap.set outside the timeline (recLines): clear them, or after a
+  // desktop → phone resize the stories card kept quotes 2–5 at opacity 0 (only the first one showed)
+  document.querySelectorAll<HTMLElement>('[data-rec] .q, [data-rec] .rec-wash i').forEach((x) => gsap.set(x, { clearProps: 'opacity,transform' }));
   document.querySelectorAll<HTMLElement>('[data-stage]').forEach((s) => {
     s.classList.remove('stage-on');
     // only a wall the stage animated (desktop): clearing an untouched one makes GSAP read the CSS intro's `translate`
