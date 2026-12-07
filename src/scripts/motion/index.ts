@@ -42,6 +42,8 @@ const boot = () => {
   // with the stage on, its scenes are layers in one pinned screen: the stage hands over its own stops
   initPager('main > :not([data-stage]), [data-stage]:not(.stage-on) > .scene, .site-footer', stagePaging);
   initSwipes();
+  // the page was held until now (Base.astro): one frame later, so the stage's start states are painted before it shows
+  requestAnimationFrame(() => (window as unknown as { __booted?: () => void }).__booted?.());
 };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
 else boot();

@@ -46,3 +46,9 @@ html.intro .hero .copy > :nth-child(2) { --n: 1; }
 html.intro .hero .copy > :nth-child(3) { --n: 2.4; }
 html.intro .hero .copy > :nth-child(4) { --n: 3.4; }
 html.intro .hero .copy > :nth-child(5) { --n: 4.4; }
+
+/* Held while the motion code starts (Base.astro, Cata 7 Dec): <main> hidden so a first visit never shows the page and
+   then replays it; the home intro waits paused, so it plays whole once the page is released. Fades in on release */
+main { transition: opacity 280ms ease; }
+html.booting main { opacity: 0; }
+html.booting.intro main *, html.booting.intro .site-header .bar { animation-play-state: paused; }

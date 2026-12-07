@@ -44,6 +44,30 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
   {schema && <script type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@graph': schema })} />}
   {/* set before the first paint, so the intro starts from nothing; no JS or reduced motion: no intro, all shows */}
   {intro && <script is:inline>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('intro');</script>}
+  {/* Cata 7 Dec: until the motion code is ready (a first visit can take a second), the page is held: <main> stays hidden,
+      so nothing shows and then replays, and the wheel, touch and paging keys wait, so an early scroll can't run past the
+      scenes. motion/index.ts releases it; a 3 s timer always does (a failed script never leaves the page held).
+      Reduced motion or no JS: never held */}
+  <script is:inline>
+    (function () {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var d = document.documentElement, keys = { ' ': 1, PageDown: 1, PageUp: 1, ArrowDown: 1, ArrowUp: 1, Home: 1, End: 1 };
+      var o = { passive: false, capture: true };
+      var stop = function (e) {
+        if (e.type === 'keydown' && (!keys[e.key] || (e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')))) return;
+        e.preventDefault();
+      };
+      d.classList.add('booting');
+      addEventListener('wheel', stop, o); addEventListener('touchmove', stop, o); addEventListener('keydown', stop, o);
+      var done = function () {
+        if (!d.classList.contains('booting')) return;
+        d.classList.remove('booting');
+        removeEventListener('wheel', stop, o); removeEventListener('touchmove', stop, o); removeEventListener('keydown', stop, o);
+      };
+      window.__booted = done;
+      setTimeout(done, 3000);
+    })();
+  </script>
 </head>
 <body>
   <GlassDefs />
