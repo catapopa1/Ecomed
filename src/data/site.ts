@@ -5,6 +5,8 @@ export const site = {
   brandSub: 'by Ecomed',
   phone: '0785 234 432',                  // programări
   phoneHref: 'tel:+40785234432',
+  /** WhatsApp (Cata 8 Dec): the same number; the chat opens with this text typed, the visitor finishes it */
+  whatsappHref: `https://wa.me/40785234432?text=${encodeURIComponent('Bună ziua, aș avea nevoie de detalii despre ')}`,
   email: 'cmgenmed@yahoo.com',            // forms send here
   street: 'Str. Nicolae Jiga nr. 9, ap. 3',
   city: 'Oradea, jud. Bihor',

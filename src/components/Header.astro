@@ -23,6 +23,7 @@ import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import { TOP, MAIN_SERVICES, AUX_SERVICES, isPage, isUnder } from '../data/nav';
 import { GROUPS, vouchersIn } from '../data/vouchers';
+import { SEASON_ON } from '../data/cadouri';
 
 // the home test board (/dev/d/) behaves as the home page
 const path = Astro.url.pathname.startsWith('/dev/d') ? '/' : Astro.url.pathname;
@@ -125,7 +126,10 @@ const groups = GROUPS.map((g) => ({ g, n: vouchersIn(g.id).length, img: groupFil
         {site.socials.map((x) => <li><a class="soc-a" href={x.href} target="_blank" rel="noopener" aria-label={x.name}><Icon name={x.icon} size="1.05rem" stroke={1.9} /></a></li>)}
       </ul>
       <GiftNudge />
-      <Button variant="call" class="call-desk" />
+      <div class="cta">
+        <a class:list={['round', 'wa', 'liquid', { 'wa-off': SEASON_ON }]} href={site.whatsappHref} target="_blank" rel="noopener" aria-label="Scrieți-ne pe WhatsApp"><Icon name="whatsapp" size="1.55rem" stroke={1.5} /></a>
+        <Button variant="call" class="call-desk" plain />
+      </div>
       <a class="round call-phone liquid" href={site.phoneHref} aria-label={`Sunați: ${site.phone}`}><Icon name="phone" size="1.25rem" stroke={2} /></a>
       <button class="round menu-btn liquid" type="button" aria-label="Deschide meniul" aria-haspopup="dialog" aria-controls="mmenu" data-menu-open>
         <span class="burger" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -192,8 +196,9 @@ const groups = GROUPS.map((g) => ({ g, n: vouchersIn(g.id).length, img: groupFil
     </ul>
   </nav>
   <div class="m-foot m-i" style={`--i:${TOP.length + 1}`}>
-    <Button variant="call" size="lg" class="m-call" />
+    <Button variant="call" size="lg" class="m-call" plain />
     <ul class="soc m-soc" aria-label="Rețele sociale">
+      <li><a class="soc-a s-wa" href={site.whatsappHref} target="_blank" rel="noopener" aria-label="WhatsApp"><Icon name="whatsapp" size="1.6rem" stroke={1.5} /></a></li>
       {site.socials.map((x) => <li><a class={`soc-a s-${x.icon}`} href={x.href} target="_blank" rel="noopener" aria-label={x.name}><Icon name={x.icon} size="1.5rem" stroke={1.9} /></a></li>)}
     </ul>
     <div class="m-hrow">
@@ -428,7 +433,7 @@ const groups = GROUPS.map((g) => ({ g, n: vouchersIn(g.id).length, img: groupFil
   /* desktop items */
   /* the links centred in the room between the name and the call, a moderate gap between them (Cata 6 Dec: not glued, not spread) */
   .desk { min-width: 0; }
-  .items { position: relative; display: flex; align-items: center; justify-content: center; gap: 0.45rem;   /* 0.85 → 0.45 for the gift icon (7 Dec) */ margin: 0 auto; padding: 0; list-style: none; }
+  .items { position: relative; display: flex; align-items: center; justify-content: center; gap: 0.65rem;   /* 0.85 → 0.45 for the gift icon (7 Dec); 0.65 (Cata 8 Dec: a little more room) */ margin: 0 auto; padding: 0; list-style: none; }
   .item { position: relative; display: flex; align-items: center; }
   /* the full label from 1180px; narrower desktops (a tablet held sideways) show the short one so the bar still fits */
   .lb-short { display: none; }
@@ -546,6 +551,14 @@ const groups = GROUPS.map((g) => ({ g, n: vouchersIn(g.id).length, img: groupFil
   }
   .round:active { transform: scale(0.94); }
   .call-phone { --lg-fill: var(--lg-orange); --lg-shadow: var(--shadow-btn); }
+  /* WhatsApp (Cata 8 Dec): beside the call on desktop; on phones only once the gift season is over, in the gift's place */
+  /* one more item in the equal spacing: name, links, gift, WhatsApp, call (Cata 8 Dec) */
+  .cta { display: contents; }
+  .cta .wa { width: 2.9rem; height: 2.9rem; }
+  /* the WhatsApp button took ~50px: on laptops the links sit a little closer (their side padding and the gap between them) */
+  @media (min-width: 821px) and (max-width: 1599px) { .link { padding-inline: 0.5rem; } .has-panel .link { padding-right: 0.3rem; } .items { gap: 0.5rem; } .chev { margin-right: 0.05rem; } }
+  .wa { --lg-fill: linear-gradient(160deg, rgb(70 226 125 / 0.92), rgb(28 170 82 / 0.92)); --lg-solid: #25D366; color: #fff; --lg-shadow: 0 0.6rem 1.3rem -0.6rem rgb(37 211 102 / 0.85); }
+  @media (hover: hover) and (pointer: fine) { .wa { transition: transform 300ms var(--ease-out); } .wa:hover { transform: scale(1.08); } }
   .call-phone, .menu-btn { display: none; }
   .end :global(.call-desk) { padding-inline: 1.15rem; }
   /* below 1400px the px floors (36/44px chevrons and icons) stop shrinking with the root and six items no longer fit beside
@@ -557,7 +570,7 @@ const groups = GROUPS.map((g) => ({ g, n: vouchersIn(g.id).length, img: groupFil
   @media (min-width: 821px) {
     .bar { display: flex; justify-content: space-between; }
     .desk { flex: 0 1 auto; margin-inline: -0.6rem; }   /* the links' own side padding is invisible: the gaps are measured to their text */
-    .end { display: contents; }
+    .end { display: flex; gap: 0.55rem; }   /* gift, WhatsApp and call close together; the links centre between the name and them (Cata 8 Dec) */
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -591,6 +604,9 @@ const groups = GROUPS.map((g) => ({ g, n: vouchersIn(g.id).length, img: groupFil
     .bar { height: 3.9rem; padding: 0 0.45rem 0 1.3rem; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.6rem; }
     .desk, .end :global(.call-desk), .end .soc { display: none; }
     .call-phone, .menu-btn { display: grid; }
+    .cta { display: contents; }
+    .wa { width: 2.75rem; height: 2.75rem; }
+    .wa-off { display: none; }
     .brand { flex-direction: column; align-items: flex-start; gap: 0.2rem; padding: 0; }
     .brand-name { font-size: min(1.3rem, 5.1vw); }
     .end { gap: 0.4rem; }
@@ -756,6 +772,7 @@ const groups = GROUPS.map((g) => ({ g, n: vouchersIn(g.id).length, img: groupFil
   .m-foot :global(.m-call) { width: 100%; min-height: 4.2rem; font-size: 1.4rem; --lg-fill: linear-gradient(180deg, var(--color-orange-200), var(--color-orange) 55%); --lg-bright: 1; --lg-sat: 1; }
   .m-soc { gap: 1rem; }
   .m-soc .soc-a { width: 3.7rem; height: 3.7rem; color: var(--color-white); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 0.6rem 1.3rem -0.6rem var(--sc, rgb(0 0 0 / 0.5)); }
+  .m-soc .s-wa { background: #25D366; --sc: #25D366; }
   .m-soc .s-facebook { background: #1877F2; --sc: #1877F2; }
   .m-soc .s-instagram { background: radial-gradient(circle at 30% 107%, #FDF497 0%, #FD5949 45%, #D6249F 60%, #285AEB 90%); --sc: #D6249F; }
   .m-soc .s-tiktok { background: #111; --sc: #25F4EE; box-shadow: inset 0 0 0 1.5px rgb(37 244 238 / 0.55), 0 0.6rem 1.3rem -0.6rem #FE2C55; }

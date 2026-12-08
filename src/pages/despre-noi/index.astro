@@ -79,7 +79,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
   <!-- 6 · why patients choose the clinic, with the buttons; the footer rises from here -->
   <div class="scene" data-tx="diagonal">
     <WhyUs ground="orange" seed={3036}>
-      <Button variant="call" size="lg" /><Button variant="secondary" size="lg" href="/contact/" iconEnd="arrow">Contact</Button>
+      <Button variant="call" size="lg" contact={false} /><Button variant="secondary" size="lg" href="/contact/" iconEnd="arrow">Contact</Button>
     </WhyUs>
   </div>
 </div>

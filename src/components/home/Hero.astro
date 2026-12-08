@@ -25,7 +25,7 @@ const orange = art.paths.filter((p) => p.o);
       <h1 id="hero-h1">Medic de familie și recuperare medicală <span class="accent">în Oradea</span></h1>
       <p class="lead">Medicină de familie, kinetoterapie și terapii beauty, la {site.name}.</p>
       <div class="btns">
-        <Button variant="call" size="lg" />
+        <Button variant="call" size="lg" number />
         <Button variant="secondary" size="lg" href="/servicii/" iconEnd="arrow">Servicii</Button>
       </div>
       <p class="note">{site.hoursNote}</p>
@@ -97,6 +97,8 @@ const orange = art.paths.filter((p) => p.o);
   .accent { color: var(--color-sky-ink); }
   .lead { margin: 1.3rem 0 0; max-width: 32rem; font-size: var(--text-lead); line-height: var(--text-lead--line-height); color: var(--ctx-muted); text-wrap: balance; }
   .btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; margin-top: 2.2rem; }
+  /* desktop (Cata 8 Dec): number, WhatsApp, Servicii, all three as wide as the widest */
+  @media (min-width: 821px) { .btns { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: max-content; max-width: 100%; margin-inline: auto; } }
   .note { margin: 1.1rem 0 0; font-size: var(--text-small); color: var(--ctx-muted); }
 
   /* ── drawing ── */

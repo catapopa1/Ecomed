@@ -112,7 +112,7 @@ const cols = [[groups[0], groups[1]], [groups[2], groups[3], groups[4]], [groups
         <li><span class="vc-h"><span class="vc-ic"><Icon name="sparkles" size="1.2rem" stroke={1.9} /></span><strong>Ofertă de Crăciun</strong></span><span class="vc-d">Până pe 7 ianuarie 2027: o ședință cadou sau 20% reducere, după pachet.</span></li>
         <li><span class="vc-h"><span class="vc-ic"><Icon name="clock" size="1.2rem" stroke={1.9} /></span><strong>Program</strong></span><span class="vc-d">{site.hours.map((h) => <em>{h.days}: <span class="vc-nw">{h.time}</span></em>)}</span></li>
       </ul>
-      <div class="btns vc-btns"><Button variant="call" size="lg" /><Button variant="secondary" size="lg" href="/contact/" iconEnd="arrow">Contact</Button></div>
+      <div class="btns vc-btns"><Button variant="call" size="lg" contact={false} /><Button variant="secondary" size="lg" href="/contact/" iconEnd="arrow">Contact</Button></div>
     </div>
     <div class="vc-fan" aria-hidden="true">
       {fan.map((img, k) => (

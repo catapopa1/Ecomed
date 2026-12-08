@@ -4,6 +4,9 @@
  * light, navy and orange sections.
  * All are liquid glass (global .liquid) tinted with their colour.
  * - call: the main action on every page. Orange glass, phone icon, the number itself (navy on orange grounds).
+ *   Cata 8 Dec: no phone numbers in the pages on desktop (the header has it): there a call button becomes „Contact” (→ /contact/;
+ *   contact={false} where a Contact button already sits beside it) and a green WhatsApp button. Phones keep the number (one
+ *   tap calls) with a round WhatsApp button beside it. plain: the number alone, everywhere (the header's own).
  * - primary: navy glass (white glass on navy and orange grounds).
  * - secondary: clear glass.
  * Touch target ≥ 44px at every root size; visible focus from global.css; press feedback.
@@ -21,20 +24,38 @@ interface Props {
   size?: 'md' | 'lg';
   type?: 'button' | 'submit';
   class?: string;
+  plain?: boolean;
+  contact?: boolean;
+  /** number: the number on desktop too (in place of Contact); stack: on phones WhatsApp gets its own full row, with its label */
+  number?: boolean;
+  stack?: boolean;
+  /** wa={false}: no WhatsApp beside the call; round: WhatsApp as an icon only (the footer) */
+  wa?: boolean;
+  round?: boolean;
 }
-const { variant = 'primary', size = 'md', type = 'button', class: cls, href: _h, icon: _i, iconEnd: _ie, slot: _s, ...rest } = Astro.props;   // rest: data-* and aria-* pass through
+const { variant = 'primary', size = 'md', type = 'button', class: cls, href: _h, icon: _i, iconEnd: _ie, slot: _s, plain = false, contact = true, number = false, stack = false, wa = true, round = false, ...rest } = Astro.props;   // rest: data-* and aria-* pass through
 const isCall = variant === 'call';
 const href = Astro.props.href ?? (isCall ? site.phoneHref : undefined);
 const icon = Astro.props.icon ?? (isCall ? 'phone' : undefined);
 const iconEnd = Astro.props.iconEnd;
 const hasSlot = Astro.slots.has('default');
 const Tag = href ? 'a' : 'button';
+const set = isCall && !plain && !Astro.props.href;
+const isz = size === 'lg' ? '1.3rem' : '1.15rem';
 ---
+{set ? (
+<span class:list={['callset', { num: number, stack, 'wa-round': round }, cls]}>
+  <a class:list={['btn', 'liquid', 'btn-call', `btn-${size}`, 'c-ph']} href={site.phoneHref} {...rest}><Icon name="phone" size={isz} stroke={2} /><span>{site.phone}</span></a>
+  {contact && !number && <a class:list={['btn', 'liquid', 'btn-call', `btn-${size}`, 'c-dk']} href="/contact/"><Icon name="mail" size={isz} stroke={2} /><span>Contact</span></a>}
+  {wa && <a class:list={['btn', 'liquid', 'btn-wa', `btn-${size}`]} href={site.whatsappHref} target="_blank" rel="noopener" aria-label="Scrieți-ne pe WhatsApp"><Icon name="whatsapp" size={size === 'lg' ? '1.45rem' : '1.3rem'} stroke={1.9} /><span class="wa-t">WhatsApp</span></a>}
+</span>
+) : (
 <Tag class:list={['btn', 'liquid', `btn-${variant}`, `btn-${size}`, cls]} href={href} type={href ? undefined : type} {...rest}>
   {icon && <Icon name={icon} size={size === 'lg' ? '1.3rem' : '1.15rem'} stroke={2} />}
   <span>{hasSlot ? <slot /> : isCall ? site.phone : ''}</span>
   {iconEnd && <Icon name={iconEnd} size="1.15rem" stroke={2} class="end" />}
 </Tag>
+)}
 
 <style>
   .btn {
@@ -55,6 +76,30 @@ const Tag = href ? 'a' : 'button';
   .btn-secondary { --lg-fill: var(--ctx-secondary-bg); color: var(--ctx-secondary-ink); --lg-shadow: 0 0.6rem 1.4rem -0.9rem rgb(22 36 61 / 0.45); }
   .btn-call, .btn-primary { --lg-rim: rgb(255 255 255 / 0.55); --lg-edge: rgb(255 255 255 / 0.18); }
   .btn .end { transition: transform 200ms var(--ease-out); }
+
+  /* WhatsApp: its own green, the same glass */
+  .btn-wa { --lg-fill: linear-gradient(160deg, rgb(70 226 125 / 0.92), rgb(28 170 82 / 0.92)); --lg-solid: #25D366; color: #fff; font-weight: var(--font-weight-semibold);
+    --lg-shadow: 0 0.7rem 1.4rem -0.7rem rgb(37 211 102 / 0.85); --lg-rim: rgb(255 255 255 / 0.55); --lg-edge: rgb(255 255 255 / 0.18); }
+  .callset { display: contents; }
+  .c-ph { display: none; }
+  .num > .c-ph { display: inline-flex; }
+  @media (max-width: 820px) {
+    /* the pages' own rules stretch their buttons (width: 100%): the pair shares that row instead */
+    .callset { display: flex; gap: 0.6rem; }
+    .callset > .c-ph { display: inline-flex; flex: 1 1 auto; width: auto !important; min-width: 0; }
+    .c-dk { display: none; }
+    /* half and half (Cata 8 Dec): the number and „WhatsApp” the same width */
+    .callset:not(.stack) > .c-ph, .callset:not(.stack) > .btn-wa { flex: 1 1 0 !important; width: auto !important; min-width: 0; padding-inline: 0.8rem !important; }
+    .callset.stack { flex-direction: column; }
+    .callset.stack > .btn-wa { width: 100% !important; padding: 0 1.4rem !important; }
+    .stack .wa-t { display: inline; }
+  }
+  /* the footer on phones: WhatsApp a round icon (desktop keeps its label) (Cata 8 Dec) */
+  @media (max-width: 820px) {
+    .callset.wa-round > .btn-wa { flex: none !important; padding: 0 !important; width: max(44px, 3rem) !important; min-width: 0 !important; }
+    .callset.wa-round > .btn-wa.btn-lg { width: max(48px, 3.5rem) !important; }
+    .wa-round .wa-t { display: none; }
+  }
 
   @media (hover: hover) {
     .btn:hover { transform: translateY(-1px); }

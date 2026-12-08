@@ -155,7 +155,7 @@ const groups = ['Investigații', 'Terapii'] as const;
         <ul class="hrs" role="list">
           {site.hours.map((h, i) => <li class="liquid"><Icon name={i === 0 ? 'sun' : 'sunset'} size="1.3rem" stroke={1.8} /><strong>{h.days}</strong><span>{h.time}</span></li>)}
         </ul>
-        <div class="btns center"><Button variant="call" size="lg" /><Button variant="secondary" size="lg" href="/contact/" iconEnd="arrow">Contact</Button></div>
+        <div class="btns center"><Button variant="call" size="lg" contact={false} /><Button variant="secondary" size="lg" href="/contact/" iconEnd="arrow">Contact</Button></div>
       </div>
     </Section>
   </div>

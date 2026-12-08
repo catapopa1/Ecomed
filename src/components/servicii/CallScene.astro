@@ -41,6 +41,11 @@ const street = site.street.replace(/\b(nr|ap)\. /g, '$1. ');
           <span class="cl-cl"><small>Sunați-ne pentru programare</small><b>{site.phone}</b></span>
           <span class="cl-go" aria-hidden="true"><Icon name="arrow" size="1.2rem" stroke={2.2} /></span>
         </a>
+        <a class="cl-call cl-wa" href={site.whatsappHref} target="_blank" rel="noopener">
+          <span class="cl-ic cl-ic-lg"><Icon name="whatsapp" size="1.6rem" stroke={1.5} /></span>
+          <span class="cl-cl"><small>Programări și întrebări</small><b>Scrieți-ne pe WhatsApp</b></span>
+          <span class="cl-go" aria-hidden="true"><Icon name="arrow" size="1.2rem" stroke={2.2} /></span>
+        </a>
         <div class="cl-row">
           <div class="cl-cell">
             <span class="cl-ic"><Icon name="map-pin" size="1.15rem" stroke={1.9} /></span>
@@ -88,6 +93,9 @@ const street = site.street.replace(/\b(nr|ap)\. /g, '$1. ');
   .cl-cl b { font-size: 2rem; line-height: 1.15; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
   .cl-go { display: grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 50%; background: var(--color-navy-900); color: var(--color-orange); transition: translate 300ms cubic-bezier(0.22, 1, 0.36, 1); }
   @media (hover: hover) and (pointer: fine) { .cl-call:hover { transform: translateY(-2px); } .cl-call:hover .cl-go { translate: 0.25rem 0; } }
+  /* Cata 8 Dec: on desktop the card writes on WhatsApp (the number is in the header); phones keep the call */
+  .cl-wa { display: none; }
+  @media (min-width: 821px) { .cl-call:not(.cl-wa) { display: none; } .cl-wa { display: grid; } .cl-wa .cl-ic-lg { background: #25D366 !important; color: #fff !important; } }
   .cl-call:focus-visible { outline: 2px solid white; outline-offset: 3px; }
   .cl-ic-lg { width: 3.2rem !important; height: 3.2rem !important; background: var(--color-navy-900) !important; color: var(--color-orange) !important; box-shadow: none !important; }
   /* under it: two even halves, everything centred */
