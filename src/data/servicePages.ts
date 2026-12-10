@@ -183,7 +183,7 @@ export const PAGES: ServicePageData[] = [
           note: 'Multe terapii au pachete cu voucher, pe ședință sau pe tot pachetul.' },
         { label: 'La domiciliu', icon: 'home', title: 'Pentru cine nu se poate deplasa',
           lead: 'Fiziokinetoterapeutul vine acasă, după planul stabilit pentru dumneavoastră.',
-          items: [{ t: 'Consultația medicului de recuperare, la domiciliu', p: '349 lei' }, { t: 'Pachet VIP de 15 zile', p: '1.989 lei' }, { t: 'Pachet VIP de 10 zile', p: '1.489 lei' }],
+          items: [{ t: 'Consultația medicului de recuperare, la domiciliu', p: '349 lei' }, { t: 'Pachet VIP de 15 zile', p: '2.889 lei' }, { t: 'Pachet VIP de 10 zile', p: '1.989 lei' }],
           note: 'Consultația se plătește separat de pachet.' },
       ],
     },

@@ -353,7 +353,7 @@ export const VOUCHERS: Voucher[] = [
     includesLabel: 'Pachetul include',
     services: [{ name: 'Fiziokinetoterapie la domiciliu', days: 15 }],
     note: 'Consult la domiciliu cu medicul specialist de recuperare medicală: 349 lei, se achită separat',
-    price: 1989, priceUnit: 'pachet', promo: { type: 'bonusSession' }, validityMonths: 12,
+    price: 2889, priceUnit: 'pachet', promo: { type: 'bonusSession' }, validityMonths: 12,
     images: img('VIP 1', 'VIP1', 'VIP1'),
   },
   {
@@ -362,7 +362,7 @@ export const VOUCHERS: Voucher[] = [
     includesLabel: 'Pachetul include',
     services: [{ name: 'Fiziokinetoterapie la domiciliu', days: 10 }],
     note: 'Consult la domiciliu cu medicul specialist de recuperare medicală: 349 lei, se achită separat',
-    price: 1489, priceUnit: 'pachet', promo: { type: 'bonusSession' }, validityMonths: 12,
+    price: 1989, priceUnit: 'pachet', promo: { type: 'bonusSession' }, validityMonths: 12,
     images: img('VIP 2', 'VIP2', 'VIP2'),
     todo: ['The back also prints "149 lei / ședință" (VIP 1 does not). Show it on the web or not?'],
   },

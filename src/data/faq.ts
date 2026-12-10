@@ -103,7 +103,7 @@ export const FAQ: FaqItem[] = [
   // the owner's list (section 4) and line 65 (bilete de trimitere)
   { n: 12, cat: 'medicina-de-familie', src: 'mock',
     q: 'Ce investigații se fac în clinică?',
-    a: ['În clinică facem [ecografie generală](/ecografie/), [EKG](/ekg/), [Holter TA](/holter-ta/) și [osteodensitometrie](/osteodensitometrie/).', 'Pentru alte investigații sau analize vă dăm bilet de trimitere.'] },
+    a: ['În clinică facem [ecografie generală](/ecografie/), [EKG](/ekg/), [Holter TA](/holter-ta/), [osteodensitometrie](/osteodensitometrie/) și analize rapide point-of-care, cu rezultatul pe loc.', 'Pentru alte investigații sau analize vă dăm bilet de trimitere.'] },
   // the owner's lines 63–69
   { n: 13, cat: 'medicina-de-familie', src: 'mock', link: MF,
     q: 'Eliberați adeverințe pentru școală, sport sau angajare?',
