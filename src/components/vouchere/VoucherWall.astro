@@ -536,10 +536,10 @@ const cols = [[groups[0], groups[1]], [groups[2], groups[3], groups[4]], [groups
 
 <style>
   /* ═══ head ═══ */
-  @keyframes vw-blur { from { opacity: 0; filter: blur(10px); translate: 0 1rem; } }
+  @keyframes vw-blur { from { opacity: 0.01; filter: blur(10px); translate: 0 1rem; } }
   :global(html.intro) .vw-head > * { animation: vw-blur 1000ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(400ms + var(--n, 0) * 200ms); }
   .vw-head > :nth-child(2) { --n: 1; } .vw-head > :nth-child(3) { --n: 2; } .vw-head > :nth-child(4) { --n: 3; }
-  @keyframes vw-wall { from { opacity: 0; translate: 0 6rem; } }
+  @keyframes vw-wall { from { opacity: 0.01; translate: 0 6rem; } }
   :global(html.intro) .vw-sticky { animation: vw-wall 1400ms cubic-bezier(0.22, 1, 0.36, 1) 900ms both; }
   /* phones: the pile's caption and arrows come in after it (they showed before it) */
   :global(html.intro) .vw-bar { animation: vw-blur 1000ms cubic-bezier(0.22, 1, 0.36, 1) 1450ms both; }

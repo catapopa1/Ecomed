@@ -39,9 +39,9 @@ const tiles = FAQ_CATS.map((c) => ({ ...c, range: faqRange(c.id).split('–'), c
 
 <style>
   /* ── entrance (html.intro: Base, first paint) ── */
-  @keyframes fh-rise { from { opacity: 0; translate: 0 1.4rem; } }
-  @keyframes fh-focus { from { opacity: 0; filter: blur(12px); translate: 0 1.2rem; scale: 0.96; } }
-  @keyframes fh-pop { from { opacity: 0; translate: 0 2rem; scale: 0.92; } 70% { scale: 1.015; } }
+  @keyframes fh-rise { from { opacity: 0.01; translate: 0 1.4rem; } }
+  @keyframes fh-focus { from { opacity: 0.01; filter: blur(12px); translate: 0 1.2rem; scale: 0.96; } }
+  @keyframes fh-pop { from { opacity: 0.01; translate: 0 2rem; scale: 0.92; } 70% { scale: 1.015; } }
   :global(html.intro) .fh-copy > * { animation: fh-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: 950ms; }
   :global(html.intro) .fh-copy > .chip { animation-delay: 450ms; }
   :global(html.intro) .fh-copy > h1 { animation: fh-focus 1300ms cubic-bezier(0.22, 1, 0.36, 1) 550ms both; }

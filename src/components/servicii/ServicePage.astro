@@ -159,7 +159,7 @@ const chip = (s: string) => { const i = s.indexOf(': '); return i < 0 ? { b: '',
         </div>
         <div class="sw-panels">
           {tabs.map((t, k) => (
-            <article class:list={['sw-p', 'liquid', { on: k === 0 }]} role="tabpanel" id={`swp-${k}`} aria-labelledby={`swt-${k}`}>
+            <div class:list={['sw-p', 'liquid', { on: k === 0 }]} role="tabpanel" id={`swp-${k}`} aria-labelledby={`swt-${k}`}>
               <div class="sw-side">
                 <span class="sw-chip" aria-hidden="true">{pad(k + 1)} / {pad(tabs.length)} · {t.label}</span>
                 <div class="sw-art" aria-hidden="true">
@@ -174,7 +174,7 @@ const chip = (s: string) => { const i = s.indexOf(': '); return i < 0 ? { b: '',
                 ))}
               </ul>
               {t.note && <p class="sw-note"><Icon name="sparkles" size="1.05rem" stroke={1.9} />{t.note}</p>}
-            </article>
+            </div>
           ))}
         </div>
       </div>
@@ -438,10 +438,10 @@ const chip = (s: string) => { const i = s.indexOf(': '); return i < 0 ? { b: '',
   .sh h2 { margin: 0; font-size: var(--text-h1); line-height: var(--text-h1--line-height); letter-spacing: var(--text-h1--letter-spacing); font-weight: 700; text-wrap: balance; }
 
   /* ═══ 1 · hero ═══ */
-  @keyframes sp-deal { from { opacity: 0; translate: 6rem 4rem; rotate: 12deg; scale: 0.7; } 60% { opacity: 1; } }
-  @keyframes sp-focus { from { opacity: 0; filter: blur(12px); translate: 0 1.2rem; scale: 0.96; } }
-  @keyframes sp-rise { from { opacity: 0; translate: 0 1.4rem; } }
-  @keyframes sp-pop { from { opacity: 0; scale: 0.6; } 70% { scale: 1.06; } }
+  @keyframes sp-deal { from { opacity: 0.01; translate: 6rem 4rem; rotate: 12deg; scale: 0.7; } 60% { opacity: 1; } }
+  @keyframes sp-focus { from { opacity: 0.01; filter: blur(12px); translate: 0 1.2rem; scale: 0.96; } }
+  @keyframes sp-rise { from { opacity: 0.01; translate: 0 1.4rem; } }
+  @keyframes sp-pop { from { opacity: 0.01; scale: 0.6; } 70% { scale: 1.06; } }
   :global(html.intro) .hx .plate { animation: sp-deal 1400ms cubic-bezier(0.2, 0.9, 0.25, 1) 250ms both; }
   :global(html.intro) .hx .orb { animation: sp-pop 1200ms cubic-bezier(0.22, 1, 0.36, 1) 600ms both; }
   :global(html.intro) .hx-copy > * { animation: sp-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: 900ms; }

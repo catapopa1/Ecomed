@@ -46,7 +46,7 @@ const groups = GROUPS.map((g) => ({ g, n: vouchersIn(g.id).length, img: groupFil
 
 <header class="site-header" data-site-header>
   <div class="bar liquid">
-    <a class="brand" href="/" aria-label={`${site.name}, Acasă`}>
+    <a class="brand" href="/" aria-label={`${site.brand} ${site.brandSub}, Acasă`}>
       <span class="brand-name">{site.brand}</span>
       <span class="brand-sub">{site.brandSub}</span>
     </a>
@@ -142,7 +142,7 @@ const groups = GROUPS.map((g) => ({ g, n: vouchersIn(g.id).length, img: groupFil
 <dialog class="mmenu ground-navy" id="mmenu" aria-label="Meniu" data-lenis-prevent data-menu>
   <div class="m-glow" aria-hidden="true"></div>
   <div class="m-top">
-    <a class="brand m-brand" href="/" aria-label={`${site.name}, Acasă`} style="--i:0">
+    <a class="brand m-brand" href="/" aria-label={`${site.brand} ${site.brandSub}, Acasă`} style="--i:0">
       <span class="brand-name">{site.brand}</span><span class="brand-sub">{site.brandSub}</span>
     </a>
     <button class="round m-close liquid" type="button" aria-label="Închide meniul" data-menu-close>

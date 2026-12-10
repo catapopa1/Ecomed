@@ -154,7 +154,7 @@ const mapSrc = 'https://www.google.com/maps?q=' + encodeURIComponent(`${site.str
   @media (hover: hover) { .f-b:hover { background: var(--color-navy-700); } .f-b.ghost:hover { background: #fff; } }
 
   /* on load: the header drops in (Base intro), then the hero's parts rise one after another (as on home) */
-  @keyframes ct-rise { from { opacity: 0; transform: translateY(1.8rem); } }
+  @keyframes ct-rise { from { opacity: 0.01; transform: translateY(1.8rem); } }
   :global(html.intro) .ct > * { animation: ct-rise 1000ms cubic-bezier(0.16, 1, 0.3, 1) both; }
   :global(html.intro) .ct > .chip { animation-delay: 300ms; }
   :global(html.intro) .ct-info > * { animation: ct-rise 1000ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(420ms + var(--n, 0) * 120ms); }

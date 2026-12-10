@@ -319,10 +319,10 @@ const sessions = (s: { sessions?: number; days?: number }) => (s.sessions ? plur
   .sh h2, .cl h2 { margin: 0; font-size: var(--text-h1); line-height: var(--text-h1--line-height); letter-spacing: var(--text-h1--letter-spacing); font-weight: 700; text-wrap: balance; }
 
   /* ═══ 1 · hero ═══ */
-  @keyframes gp-deal { from { opacity: 0; translate: 6rem 4rem; rotate: 10deg; scale: 0.7; } 60% { opacity: 1; } }
-  @keyframes gp-focus { from { opacity: 0; filter: blur(12px); translate: 0 1.2rem; scale: 0.96; } }
-  @keyframes gp-rise { from { opacity: 0; translate: 0 1.4rem; } }
-  @keyframes gp-pop { from { opacity: 0; scale: 0.6; } 70% { scale: 1.06; } }
+  @keyframes gp-deal { from { opacity: 0.01; translate: 6rem 4rem; rotate: 10deg; scale: 0.7; } 60% { opacity: 1; } }
+  @keyframes gp-focus { from { opacity: 0.01; filter: blur(12px); translate: 0 1.2rem; scale: 0.96; } }
+  @keyframes gp-rise { from { opacity: 0.01; translate: 0 1.4rem; } }
+  @keyframes gp-pop { from { opacity: 0.01; scale: 0.6; } 70% { scale: 1.06; } }
   :global(html.intro) .hx .plate { animation: gp-deal 1400ms cubic-bezier(0.2, 0.9, 0.25, 1) 250ms both; }
   :global(html.intro) .hx .orb { animation: gp-pop 1200ms cubic-bezier(0.22, 1, 0.36, 1) 600ms both; }
   :global(html.intro) .hx-copy > * { animation: gp-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: 950ms; }

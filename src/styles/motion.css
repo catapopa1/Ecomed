@@ -33,12 +33,16 @@ html.lenis, html.lenis body { height: auto; }
   .stage-on > .scene > .section { min-height: 100%; }
 }
 
+/* 0.01, not 0 (10 Dec, Lighthouse/Chrome): an element first painted at opacity 0 is never a "largest contentful paint"
+   candidate, so with the hold and the intros starting at 0 Chrome recorded no LCP at all (Core Web Vitals empty,
+   Lighthouse perf 0). At 0.01 it looks the same and the hero text counts. Same in every first-screen intro keyframe. */
+
 /* Hero intro (Cata 29 Nov; home only, Base intro): on every load the header drops in from the top and the hero
    text rises in, line after line, while the drawing draws itself. html.intro is set in <head> before the first
    paint; without it (no JS, reduced motion) nothing here applies */
-@keyframes intro-drop { from { opacity: 0; transform: translateY(-140%) scale(0.96); } }
-@keyframes intro-rise { from { opacity: 0; transform: translateY(1.6rem); } }
-@keyframes intro-title { from { opacity: 0; transform: translateY(2.4rem); clip-path: inset(-20% -20% 100% -20%); } to { clip-path: inset(-20% -20% -20% -20%); } }
+@keyframes intro-drop { from { opacity: 0.01; transform: translateY(-140%) scale(0.96); } }
+@keyframes intro-rise { from { opacity: 0.01; transform: translateY(1.6rem); } }
+@keyframes intro-title { from { opacity: 0.01; transform: translateY(2.4rem); clip-path: inset(-20% -20% 100% -20%); } to { clip-path: inset(-20% -20% -20% -20%); } }
 html.intro .site-header .bar { animation: intro-drop 1100ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both; }
 html.intro .hero .copy > * { animation: intro-rise 1000ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(320ms + var(--n, 0) * 110ms); }
 html.intro .hero .copy > h1 { animation-name: intro-title; animation-duration: 1200ms; }
@@ -51,6 +55,6 @@ html.intro .hero .copy > :nth-child(5) { --n: 4.4; }
    then replays it. The intro animations do not exist until the release (not paused: Cata 7 Dec, on an iPhone the voucher
    photo still showed, went and came again), so they all start from their first frame then; the header bar waits hidden */
 main { transition: opacity 280ms ease; }
-html.booting main { opacity: 0; }
+html.booting main { opacity: 0.01; }
 html.booting.intro main *, html.booting.intro .site-header .bar { animation: none !important; }
 html.booting.intro .site-header .bar { opacity: 0; }

@@ -225,7 +225,7 @@ The SEO-side defaults (home H1, seasonal date, blog set) are in `SEO.md` §1. Pl
   - **Files:**
     - `public/contact.php`;
     - `public/lib/PHPMailer/`;
-    - `public/contact.config.example.php`;
+    - `deploy/contact.config.example.php` (kept out of `public/`, so it is not uploaded);
     - `public/contact.config.php` (**git-ignored**, server only).
   - **Inputs:** nestos `contact.php` pattern, T7 mailbox.
   - **Done when:**

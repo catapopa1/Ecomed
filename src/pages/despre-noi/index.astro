@@ -130,9 +130,9 @@ const pad = (n: number) => String(n).padStart(2, '0');
   }
 
   /* on load: the header drops in (Base intro), then the hero's parts rise one after another (as on home) */
-  @keyframes rise { from { opacity: 0; transform: translateY(1.8rem); } }
-  @keyframes photo-in { from { opacity: 0; transform: translateY(2.4rem) scale(0.94); filter: blur(10px); } }
-  @keyframes plate-in { from { opacity: 0; transform: rotate(0deg) translate(0, 0); } }
+  @keyframes rise { from { opacity: 0.01; transform: translateY(1.8rem); } }
+  @keyframes photo-in { from { opacity: 0.01; transform: translateY(2.4rem) scale(0.94); filter: blur(10px); } }
+  @keyframes plate-in { from { opacity: 0.01; transform: rotate(0deg) translate(0, 0); } }
   :global(html.intro) .hx > * { animation: rise 1000ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(300ms + var(--n, 0) * 120ms); }
   .hx > :nth-child(2) { --n: 1; } .hx > :nth-child(3) { --n: 2; } .hx > :nth-child(5) { --n: 5; }
   :global(html.intro) .hx > .gp { animation: photo-in 1300ms cubic-bezier(0.16, 1, 0.3, 1) 560ms both; }

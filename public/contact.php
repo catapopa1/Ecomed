@@ -13,10 +13,12 @@
  * A no-JS post (form-encoded, Accept not JSON) is redirected to /contact/?trimis=1 (or ?eroare=1) instead.
  * Anti-spam: honeypot field `website`, a minimum time on the form (`t`, ms when the form was shown), and at most
  * 5 sends per IP per hour (a hashed IP in the system temp dir, dropped after an hour).
- * Secrets: contact.config.php (git-ignored), see contact.config.example.php. PHP 8.1+, PHPMailer in lib/.
+ * Secrets: contact.config.php (git-ignored), see deploy/contact.config.example.php in the repo. PHP 8.1+, PHPMailer in lib/.
  */
 
 declare(strict_types=1);
+
+date_default_timezone_set('Europe/Bucharest');   // the "Trimis:" time in the mail (servers often run on UTC)
 
 const NEEDS = ['Medicină de familie', 'Kinetoterapie', 'Terapii beauty', 'Informații', 'Vouchere'];
 const MIN_MS = 3000;
@@ -142,9 +144,13 @@ try {
         $mail->Username = $user;
         $mail->Password = $cfg('smtp_pass');
     }
-    $mail->SMTPSecure = $cfg('smtp_secure', 'ssl') === 'tls'
-        ? \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS
-        : \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS;
+    $secure = $cfg('smtp_secure', 'ssl');
+    $mail->SMTPSecure = match ($secure) {
+        'tls' => \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS,
+        'none' => '',   // local tests against a fake SMTP server only, never on the server
+        default => \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS,
+    };
+    $mail->SMTPAutoTLS = $secure !== 'none';
     $mail->setFrom($from, 'Site Clinica Ecomed');
     foreach (array_filter(array_map('trim', explode(',', $to))) as $addr) {
         $mail->addAddress($addr);
