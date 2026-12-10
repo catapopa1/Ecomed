@@ -6,42 +6,58 @@
  *  - 'beauty': the voucher 7 picture, uncovered line by line through a mask of its own traced lines.
  *  `land`: the 4:3 versions for phones (the subject as drawn, the band stretched to the sides, the corner circles moved out).
  * Every line has its delay and length (--d, --t). Inside the stage a scene draws its art the first time it
- * arrives (ServiciiStage marks it .drawn). No stage / no JS: everything simply shows.
+ * arrives (ServiciiStage marks it .drawn). No stage: everything simply shows.
+ * The lines are not in the page (10 Dec 2026): an empty <svg data-art> here, the drawing in its own file (artMarkup.ts),
+ * fetched by the script below only when this copy is shown (not display:none), once per device. Decorative
+ * (aria-hidden), so without JS the plate simply stays empty.
  */
-import { getImage } from 'astro:assets';
-import data from '../../data/serviceArt.json';
-import hero from '../../data/heroStrokes.json';
-import face from '../../assets/desene/desen-7.png';
-import faceLand from '../../assets/desene/desen-7-land.png';
+import { artFile, type Art } from './artMarkup';
 
-interface Props { art: 'familie' | 'kineto' | 'beauty' | 'hero'; land?: boolean; class?: string }
+interface Props { art: Art; land?: boolean; class?: string }
 const { art, land = false, class: cls } = Astro.props;
-const set = land ? data.land : data;
-const st = (p: { delay: number; dur: number; rev?: number }) => `--d:${p.delay}s;--t:${p.dur}s`;
-const g = globalThis as { __artN?: number };
-const uid = `am${(g.__artN = (g.__artN ?? 0) + 1)}`;
-const img = art === 'beauty' ? await getImage({ src: land ? faceLand : face, width: land ? 1400 : 1000, format: 'webp' }) : null;
-const b = set.beauty;
+const f = await artFile(art, land);
 ---
-{art === 'beauty' && img ? (
-  <svg class:list={['sa', cls]} viewBox={`0 0 ${b.w} ${b.h}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <defs>
-      <mask id={uid} maskUnits="userSpaceOnUse" x="0" y="0" width={b.w} height={b.h}>
-        {b.paths.map((p) => <path class:list={['a-d', { rv: p.rev }]} pathLength="1" d={p.d} stroke="#fff" stroke-width={p.w} style={st(p)} />)}
-      </mask>
-    </defs>
-    <image href={img.src} x="0" y="0" width={b.w} height={b.h} mask={`url(#${uid})`} preserveAspectRatio="none" />
-  </svg>
-) : (
-  <svg class:list={['sa', cls]} viewBox={`0 0 ${set.w} ${set.h}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    {(art === 'hero' ? hero.paths : set[art as 'familie' | 'kineto']).map((p) => <path class:list={['a-d', { rv: p.rev }]} pathLength="1" d={p.d} stroke={p.col} stroke-width={p.w} style={st(p)} />)}
-  </svg>
-)}
+<svg class:list={['sa', cls]} viewBox={f.viewBox} preserveAspectRatio="xMidYMid slice" aria-hidden="true" data-art={f.url}></svg>
+
+<script>
+  // fill every shown drawing; a hidden copy (the other orientation, the phone-hidden hero plate) waits until it shows
+  const files = new Map<string, Promise<string>>();
+  let n = 0;
+  const later: (() => void)[] = [];
+  const idle = (fn: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 1200 }) : setTimeout(fn, 60));
+  const next = () => { later.shift()?.(); if (later.length) idle(next); };
+  const queue = (fn: () => void) => { later.push(fn); if (later.length === 1) idle(next); };
+  function fill() {
+    document.querySelectorAll<SVGSVGElement>('svg.sa[data-art]').forEach((svg) => {
+      if (!svg.getClientRects().length) return;
+      const url = svg.dataset.art!;
+      svg.removeAttribute('data-art');
+      let file = files.get(url);
+      if (!file) files.set(url, (file = fetch(url).then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))));
+      // the first screen's drawings at once; the rest one per idle moment (each beauty mask is 500+ lines to parse)
+      const sc = svg.closest('[data-stage] > .scene');   // stage scenes are stacked: "first" = the first scene
+      const first = sc ? sc === sc.parentElement!.firstElementChild : svg.getBoundingClientRect().top < innerHeight;
+      file.then((t) => (first ? t : new Promise<string>((ok) => queue(() => ok(t))))).then((t) => {
+        // the lines arrive undrawn and draw themselves: a scene still waiting keeps them undrawn until it is .drawn,
+        // a scene already drawn (the Servicii hero: stage-on and drawn land together) draws them now. When inline, the
+        // hero plates drew only if a style pass fell between those two classes (a race); now they always do
+        svg.classList.add('a-pre');
+        svg.innerHTML = t.replace(/^[\s\S]*?<svg[^>]*>|<\/svg>\s*$/g, '').replaceAll('__ID__', `art${++n}`);
+        svg.getBoundingClientRect();
+        requestAnimationFrame(() => requestAnimationFrame(() => svg.classList.remove('a-pre')));
+      }).catch(() => { files.delete(url); svg.dataset.art = url; });
+    });
+  }
+  fill();
+  matchMedia('(max-width: 820px)').addEventListener('change', fill);
+  addEventListener('resize', () => requestAnimationFrame(fill), { passive: true });
+</script>
 
 <style>
+  /* the lines arrive later, without this component's scope attribute: hence :global under the scoped .sa */
   .sa { display: block; width: 100%; height: 100%; stroke-linecap: round; stroke-linejoin: round; fill: none; }
-  .a-d { fill: none; stroke-dasharray: 1 2; stroke-dashoffset: 0; transition: stroke-dashoffset var(--t) cubic-bezier(0.45, 0, 0.25, 1) calc(var(--d) * 0.7); }
-  :global(.stage-on .scene:not(.drawn)) .a-d { stroke-dashoffset: 1.02; transition: none; }
-  :global(.stage-on .scene:not(.drawn)) .a-d.rv { stroke-dashoffset: -1.02; }   /* drawn from its inner end (centre-out) */
-  @media (prefers-reduced-motion: reduce) { .a-d { transition: none !important; } }
+  .sa :global(.a-d) { fill: none; stroke-dasharray: 1 2; stroke-dashoffset: 0; transition: stroke-dashoffset var(--t) cubic-bezier(0.45, 0, 0.25, 1) calc(var(--d) * 0.7); }
+  :global(.stage-on .scene:not(.drawn)) .sa :global(.a-d), .sa:global(.a-pre) :global(.a-d) { stroke-dashoffset: 1.02; transition: none; }
+  :global(.stage-on .scene:not(.drawn)) .sa :global(.a-d.rv), .sa:global(.a-pre) :global(.a-d.rv) { stroke-dashoffset: -1.02; }   /* drawn from its inner end (centre-out) */
+  @media (prefers-reduced-motion: reduce) { .sa :global(.a-d) { transition: none !important; } }
 </style>
