@@ -10,6 +10,7 @@
  * ordinary stacked sections (nothing is hidden by CSS; from-states are set here).
  */
 import { gsap, ScrollTrigger } from './core';
+import { getLenis } from './smooth';
 
 type Tx = (tl: gsap.core.Timeline, a: HTMLElement, b: HTMLElement, t: number, d: number) => void;
 
@@ -460,6 +461,29 @@ export function stagePaging(): { stops: number[]; range: [number, number]; free:
 /** a page asks to glide to a time of the stage's timeline (the voucher wheel: a click on a side card) */
 addEventListener('stage-to', (e) => { if (st) pageTo(st.start + (e as CustomEvent<number>).detail * stageVh); });
 
+/* Phones, keyboard up (kblock.ts): the stage stands still. Focusing a field makes the browser scroll the page to it
+   (iOS always does), and every pixel of that scroll drove the stage on: the form slid halfway into the map (Cata
+   11 Dec). Disabled with no revert, the pin stays exactly where it is and scrolling does nothing to it; when the
+   keyboard has gone the page goes back to where it was and the stage carries on. Leaving the form = a scroll after
+   typing, or a button. */
+let frozenY = -1;
+addEventListener('kb:lock', () => {
+  if (!st || frozenY >= 0) return;
+  frozenY = scrollY;
+  st.disable(false);
+});
+addEventListener('kb:unlock', () => {
+  if (frozenY < 0) return;
+  const y = frozenY;
+  frozenY = -1;
+  if (!st) return;
+  const l = getLenis();
+  if (l) l.scrollTo(y, { immediate: true, force: true });
+  else scrollTo({ top: y, behavior: 'instant' });
+  st.enable(false, false);
+  st.update();
+});
+
 let jump: ((e: MouseEvent) => void) | null = null;
 let footST: ScrollTrigger | null = null, footIn: ScrollTrigger | null = null;
 export function killStage() {
@@ -468,7 +492,7 @@ export function killStage() {
   if (footIn) { footIn.animation?.revert(); footIn.kill(); footIn = null; }
   if (jump) document.removeEventListener('click', jump); jump = null;
   document.querySelectorAll('.rec-lines').forEach((x) => x.remove());
-  st?.kill(); st = null;
+  st?.kill(); st = null; frozenY = -1;
   recApply = null;   // the revert below must not place the cards again
   tlMade?.revert(); tlMade = null;
   // the recommendations' cards are placed with gsap.set outside the timeline (recLines): clear them, or after a

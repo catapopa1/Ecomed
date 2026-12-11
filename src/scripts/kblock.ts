@@ -19,12 +19,14 @@ const lock = () => {
   const hs = locked.map((el) => el.offsetHeight);   // read all, then write all (one layout pass)
   locked.forEach((el, i) => (el.style.minHeight = `${hs[i]}px`));
   root.classList.add('kb');
+  dispatchEvent(new Event('kb:lock'));
 };
 const unlock = () => {
   root.style.fontSize = '';
   locked.forEach((el) => (el.style.minHeight = ''));
   locked = [];
   root.classList.remove('kb');
+  dispatchEvent(new Event('kb:unlock'));
 };
 
 addEventListener('focusin', (e) => {
