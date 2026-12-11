@@ -467,6 +467,7 @@ const cats = FAQ_CATS.map((c) => ({ ...c, items: faqIn(c.id), range: faqRange(c.
   .ix-q { margin: 0; font-size: 1.14rem; font-weight: 700; color: var(--color-navy-900); }
   .ix-l { margin: 0 0 0.7rem; font-size: 1rem; color: var(--color-navy); }
   .ix-help :global(.btn) { width: 100%; }
+  .ix-help :global(.btn + .btn) { margin-top: 0.45rem; }   /* the stacked Contact / WhatsApp were 3px apart */
 
   @media (hover: hover) and (pointer: fine) {
     .q-b:hover .q-n { transform: scale(1.08); }

@@ -270,6 +270,8 @@ const groups = ['Investigații', 'Terapii'] as const;
   .accent { color: var(--color-sky-ink); }
   .lead { margin: 1.2rem 0 0; max-width: 36rem; font-size: var(--text-lead); line-height: var(--text-lead--line-height); color: var(--ctx-muted); text-wrap: balance; }
   .copy > .btns { margin-top: 2rem; }
+  /* desktop: a real row, so the gap applies (Contact and WhatsApp were touching) */
+  @media (min-width: 821px) { .copy > .btns { display: flex; justify-content: center; } }
 
   /* the three drawings on tilted glass plates around the title; they lean with the pointer */
   .plates { position: absolute; inset: -2rem 0 auto; height: 27rem; pointer-events: none; transform-style: preserve-3d; z-index: 1;

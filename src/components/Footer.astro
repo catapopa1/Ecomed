@@ -96,7 +96,10 @@ const operator = [c.name, c.cui && `CUI ${c.cui}`, c.regCom].filter(Boolean) as 
     .fp-lead { margin: -0.4rem 0 0; max-width: 22rem; font-size: 1.08rem; line-height: 1.5; color: var(--ink-on-dark-soft); text-wrap: balance; }
 
     .fp-cta { display: flex; gap: 0.6rem; width: 100%; }
-    .fp-cta :global(.btn) { flex: 1; padding-inline: 0.8rem; }
+    /* the number and E-mail the same width, WhatsApp (round) exactly in the middle: the call set's buttons join this row */
+    .fp-cta :global(.callset) { display: contents; }
+    .fp-cta :global(.btn) { flex: 1 1 0 !important; min-width: 0; padding-inline: 0.8rem; }
+    .fp-cta :global(.btn-wa) { flex: none !important; }
     .fp-cta :global(.btn-call) { --lg-fill: linear-gradient(180deg, var(--color-orange-200), var(--color-orange) 55%); --lg-bright: 1; --lg-sat: 1; }
 
     .fp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: 100%; }
