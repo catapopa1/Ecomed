@@ -93,6 +93,9 @@ const cols = [[groups[0], groups[1]], [groups[2], groups[3], groups[4]], [groups
       <p class="vw-hint">Glisați pentru următoarea · atingeți pentru vouchere</p>
     </div>
   </div>
+  <!-- phones: the pile layout from the first paint (the module below only fans it out), so the 7-card column never
+       shows and then collapses (Lighthouse mobile CLS 0.63). No JS: no class, the plain column stays -->
+  <script is:inline>if (matchMedia('(max-width: 820px)').matches) document.getElementById('categorii').classList.add('pile-on');</script>
 </Section>
 
 </div>

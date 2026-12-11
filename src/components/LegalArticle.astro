@@ -144,7 +144,7 @@ const n = (i: number) => String(i + 1).padStart(2, '0');
   h2 { display: flex; gap: 0.9rem; align-items: baseline; margin: 0 0 1rem; font-size: var(--text-h4); line-height: var(--text-h4--line-height); color: var(--color-navy-900); }
   .num {
     flex: none; display: inline-grid; place-items: center; min-width: 2.2rem; height: 1.7rem; padding: 0 0.4rem; border-radius: var(--radius-pill);
-    background: var(--color-sky-100); color: var(--color-sky-ink); font-size: 0.8rem; font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums;
+    background: var(--color-sky-100); color: #3567AB; font-size: 0.8rem; /* sky-ink a touch darker: 5.0:1 on sky-100 (sky-ink was 4.39) */ font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums;
     transform: translateY(-0.1rem);
   }
   .part p, .part li, .part td { font-size: 1rem; line-height: 1.7; color: var(--color-navy); }
