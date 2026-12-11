@@ -27,7 +27,7 @@ export function initPager(selector: string, stage: () => { stops: number[]; rang
   // reduced motion, or a page that scrolls the ordinary way all through (<html class="free">)
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || root.classList.contains('free')) return;
   // off while the menu is open or the keyboard is up (the browser keeps the field in view itself)
-  const on = () => mq.matches && !root.classList.contains('menu-open') && !typing();
+  const on = () => mq.matches && !root.classList.contains('menu-open') && !root.classList.contains('kb') && !typing();   // kb: kblock.ts, the keyboard is up or just closing
   const sync = () => root.classList.toggle('pager', mq.matches);
   mq.addEventListener('change', sync);
   sync();
@@ -275,7 +275,7 @@ export function initPager(selector: string, stage: () => { stops: number[]; rang
     if (gliding || active || !on()) return;
     clearTimeout(idle);
     idle = window.setTimeout(() => {
-      if (gliding || active) return;
+      if (gliding || active || !on()) return;
       ensure();
       if (zoneAt(scrollY)) return; // inside a long list the page rests wherever it is
       const n = nearest(scrollY);

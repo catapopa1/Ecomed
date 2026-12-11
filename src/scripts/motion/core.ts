@@ -7,7 +7,22 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
 /* phones show/hide the URL bar while scrolling; without this every trigger re-measures mid-gesture */
-ScrollTrigger.config({ ignoreMobileResize: true });
+ScrollTrigger.config({ ignoreMobileResize: true, autoRefreshEvents: 'visibilitychange,DOMContentLoaded,load' });
+/* resize: re-measure ourselves, never while a field is focused. A refresh unwraps and rewraps every pin (the contact
+   form is a scene in a pinned stage on phones), which takes the focused field out of the page for a moment: the
+   keyboard closed again as soon as it opened (Cata 11 Dec). Height-only changes on touch screens (URL bar, keyboard)
+   are skipped as before (ignoreMobileResize). */
+let refreshW = innerWidth, refreshT = 0;
+addEventListener('resize', () => {
+  clearTimeout(refreshT);
+  refreshT = window.setTimeout(() => {
+    const heightOnly = innerWidth === refreshW;
+    refreshW = innerWidth;
+    if (document.documentElement.classList.contains('kb') || document.activeElement?.matches('input, textarea, select, [contenteditable]')) return;
+    if (heightOnly && ScrollTrigger.isTouch) return;
+    ScrollTrigger.refresh();
+  }, 200);
+}, { passive: true });
 
 export { gsap, ScrollTrigger };
 

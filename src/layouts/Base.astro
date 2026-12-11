@@ -18,7 +18,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
 <html lang="ro">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual" />
   <meta name="theme-color" content="#F4F8FD" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -75,6 +75,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
   <main id="main"><slot /></main>
   <Footer />
   <CookieBanner />
-  <script>import '../scripts/motion/index';</script>
+  <script>import '../scripts/kblock'; import '../scripts/motion/index';</script>
 </body>
 </html>
