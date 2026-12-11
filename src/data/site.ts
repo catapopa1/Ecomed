@@ -27,7 +27,7 @@ export const site = {
     privacyContact: 'cmgenmed@yahoo.com' as string | null,   // who answers GDPR requests
   },
   /** GA4 measurement id (T8). Empty: no analytics at all; once set, GA loads only after cookie consent */
-  ga4: '',
+  ga4: 'G-NLTC79Q7R8',
   /** Where the contact form's messages go (questionnaire §6 confirms it) */
   formTo: 'cmgenmed@yahoo.com',
   socials: [
