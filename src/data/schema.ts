@@ -41,6 +41,7 @@ export const clinic = {
     return { '@type': 'OpeningHoursSpecification', dayOfWeek: h.days.split(', ').map((d) => dayMap[d]), opens, closes };
   }),
   medicalSpecialty: ['PrimaryCare', 'Physiotherapy'],
+  hasMap: site.mapsHref,   // the Google Business Profile
   sameAs: site.socials.map((s) => s.href),
 };
 

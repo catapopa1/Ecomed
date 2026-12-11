@@ -11,7 +11,9 @@ export const site = {
   street: 'Str. Nicolae Jiga nr. 9, ap. 3',
   city: 'Oradea, jud. Bihor',
   postalCode: '410028',                   // Str. Nicolae Jiga odd 1–33 (bancibancomate.ro)
-  mapsHref: 'https://www.google.com/maps/search/?api=1&query=Str.+Nicolae+Jiga+9,+Oradea',
+  // the clinic's Google Business Profile (Clinica Ecomed - Dr. Alina Teușdea, 11 Dec): the link opens it, the maps embed it (name, address, reviews card)
+  mapsHref: 'https://maps.google.com/?cid=300188184331656066',
+  mapsEmbed: 'https://maps.google.com/maps?cid=300188184331656066&z=16&output=embed',
   hours: [
     { days: 'Luni, Miercuri, Vineri', time: '08:30–13:30' },
     { days: 'Marți, Joi', time: '14:00–19:00' },

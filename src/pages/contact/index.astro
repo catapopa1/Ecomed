@@ -18,7 +18,7 @@ import { webPage, website, clinic } from '../../data/schema';
 const title = 'Contact și programări, Clinica Ecomed Oradea';
 const description = 'Clinica Ecomed - Dr. Alina Teușdea, Str. Nicolae Jiga nr. 9, ap. 3, Oradea. Programări: 0785 234 432. L, Mi, V 08:30–13:30 · Ma, J 14:00–19:00.';
 const page = { ...webPage('/contact/', title, description), '@type': 'ContactPage' };
-const mapSrc = 'https://www.google.com/maps?q=' + encodeURIComponent(`${site.street}, Oradea`) + '&z=16&output=embed';
+const mapSrc = site.mapsEmbed;
 ---
 <Base intro title={title} description={description} schema={[website, clinic, page]}>
 <div data-stage data-stage-footer class="ctp">

@@ -159,7 +159,7 @@ const quotes = [
         </div>
         <!-- the live map is visual only (wheel over an iframe would stop the section paging); the whole card opens Google Maps -->
         <a class="map liquid" href={site.mapsHref} target="_blank" rel="noopener" aria-label={`Deschideți în Google Maps: ${site.street}, ${site.city}`}>
-          <iframe title="Hartă: Centrul Medical Ecomed" data-src="https://www.google.com/maps?q=Str.+Nicolae+Jiga+9,+Oradea&z=16&output=embed" referrerpolicy="no-referrer-when-downgrade" tabindex="-1"></iframe>
+          <iframe title="Hartă: Centrul Medical Ecomed" data-src={site.mapsEmbed} referrerpolicy="no-referrer-when-downgrade" tabindex="-1"></iframe>
           <span class="map-tag"><Icon name="map-pin" size="1.1rem" stroke={2} />Deschideți în Google Maps</span>
         </a>
       </div>
